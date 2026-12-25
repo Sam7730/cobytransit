@@ -9,19 +9,13 @@ The rider website works without this feature. Staff writes are disabled until bo
 Use the generated Cloudflare Worker (`worker/index.js`) over HTTPS, with a Cloudflare R2 bucket bound as `BUCKET` and a secret called `ADMIN_TOKEN`. GitHub Pages cannot run the staff API. `npm run dev` previews the dashboard but intentionally has no persistent staff storage. Use `npm start` with `ADMIN_TOKEN` in your local `.env` file for persistent single-server testing, or use Wrangler for the Worker storage path.
 
 1. Run `npm run build` in the project folder.
-2. Create an R2 bucket in your Cloudflare account. Check the provider's pricing before enabling services.
-3. Add its binding to your Wrangler configuration. For example, a root-level `wrangler.jsonc`:
+2. Create the R2 bucket in your Cloudflare account. Check the provider's pricing before enabling services.
 
-```jsonc
-{
-  "name": "cobytransit",
-  "main": "worker/index.js",
-  "compatibility_date": "2026-11-17",
-  "r2_buckets": [
-    { "binding": "BUCKET", "bucket_name": "YOUR_BUCKET_NAME" }
-  ]
-}
+```bash
+npx wrangler r2 bucket create cobytransit-data
 ```
+
+3. The project's `wrangler.jsonc` already binds that bucket as `BUCKET`. If you use a different bucket name, change `bucket_name` there to match; keep the binding name `BUCKET`.
 
 4. Generate a long random token in your password manager (at least 32 characters; 64 random hexadecimal characters is a good choice). Store it as a Worker secret, not in source code:
 
@@ -31,7 +25,7 @@ npx wrangler secret put ADMIN_TOKEN
 
 Paste the token when Wrangler prompts. Do not put the token in a GitHub issue, URL, screenshot or committed configuration. Keep a copy in a password manager for authorized maintainers. A person holding this token can change every website notice.
 
-5. Deploy your reviewed build using the hosting instructions in the README. No bucket, secret or deployment is created automatically by this repository.
+5. Deploy your reviewed build with `npx wrangler deploy`; full steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). No bucket, secret or deployment is created automatically by this repository.
 6. Open `https://YOUR_HOST/staff`, enter the token, and check the health panel.
 
 For local testing, put `ADMIN_TOKEN=YOUR_RANDOM_TOKEN` in `.dev.vars` and run `npx wrangler dev`. The same R2 binding uses Wrangler's local storage by default; do not add `--remote` for a local-only test. Both `.dev.vars*` and `.wrangler/` are excluded from Git and the downloadable source archive. Rebuild after changing the source before testing the generated Worker.

@@ -144,29 +144,16 @@ GitHub Actions also runs validation on pushes and pull requests. Its separate sc
 
 The included `wrangler.jsonc` builds and deploys the scheduled-service website to **Cloudflare Workers**. `npm start` also runs the restored Node server with local persistent storage; Docker and server setup are explained in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). It includes the pages and API in one generated file. GitHub Pages only serves static files: it cannot run this project's live GPS, traffic or maintenance endpoints. This repository is not a ready-made GitHub Pages deployment; project subpaths and offline behavior would also need adaptation.
 
-For your own Cloudflare deployment, create a Cloudflare account and install its optional CLI in the project:
-
-```sh
-npm install --save-dev wrangler
-```
-
-The repository already includes **`wrangler.jsonc`**. Change its Worker name if needed. It intentionally leaves staff/GPS storage unconfigured; add the R2 binding from [STAFF_SETUP.md](STAFF_SETUP.md) when enabling those features.
-
-Build and check the deployment package without publishing:
-
-```sh
-npm run build
-npx wrangler deploy --dry-run
-```
-
-When you are ready to publish to your Cloudflare account:
+**Deploying to Cloudflare (no server to run)** takes a free Cloudflare account and five commands. Full steps, with free-plan limits and how to add your own domain, are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#option-3-cloudflare-worker--r2-no-server-to-run). In short:
 
 ```sh
 npx wrangler login
+npx wrangler r2 bucket create cobytransit-data
+npx wrangler secret put ADMIN_TOKEN
 npx wrangler deploy
 ```
 
-The last command publishes the website and prints its address. Rebuild and deploy again after changes. This example uses the bundled schedule and leaves the maintenance writer disabled; it does not configure GPS, traffic, stored updates or a custom domain. Do not enable `UPDATES_ENABLED` on a public deployment without the access controls described in [MAINTENANCE.md](MAINTENANCE.md).
+`wrangler.jsonc` already connects the R2 bucket `cobytransit-data` as `BUCKET`, so create the bucket before the first deploy; deploying fails if it does not exist. To check the package without publishing, run `npm run build` and then `npx wrangler deploy --dry-run`. Deploy again after each change. GPS, traffic and agency-feed keys are added later as secrets. Do not enable `UPDATES_ENABLED` on a public deployment without the access controls described in [MAINTENANCE.md](MAINTENANCE.md).
 
 Reference: [Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/) and [commands](https://developers.cloudflare.com/workers/wrangler/commands/). Account limits and hosting costs depend on your provider plan.
 
