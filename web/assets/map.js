@@ -6,8 +6,8 @@ const L=window.L, $=id=>document.getElementById(id);
 function textNode(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
 function popup(title,lines){const box=document.createElement('div');box.append(textNode('strong',title));for(const line of lines)box.append(textNode('p',line));return box;}
 export class TransitMap {
- constructor(data,routes,onStop,onCounty){
-  this.data=data;this.routes=routes;this.onStop=onStop;this.onCounty=onCounty;this.selected='2';this.activeTrip=null;this.activeStop=null;this.mode='all';this.vehicles=[];this.vehicleMarkers=new Map();this.incidents=[];this.showStops=true;
+ constructor(data,routes,onStop,onCounty,options={}){
+  this.data=data;this.routes=routes;this.onStop=onStop;this.onCounty=onCounty;this.onLocate=options.onLocate;this.onLocateError=options.onLocateError;this.selected='2';this.activeTrip=null;this.activeStop=null;this.mode='all';this.custom=new Set();this.vehicles=[];this.vehicleMarkers=new Map();this.incidents=[];this.showStops=true;
   this.map=L.map('map-container',{zoomControl:false,attributionControl:false,zoomSnap:.25,minZoom:8,maxZoom:18,zoomAnimation:!matchMedia('(prefers-reduced-motion: reduce)').matches}).setView([42.59,-74.44],10);
   this.map.setMaxBounds([[41.9,-75.3],[43.3,-73.2]]);
   const CheckedTiles=L.TileLayer.extend({createTile(coords,done){const tile=document.createElement('img');tile.alt='';tile._request=new AbortController();streetTile(this.getTileUrl(coords),tile._request.signal).then(blob=>{if(tile._request.signal.aborted)return;tile._blobURL=URL.createObjectURL(blob);tile.onload=()=>{URL.revokeObjectURL(tile._blobURL);done(null,tile);};tile.onerror=()=>{URL.revokeObjectURL(tile._blobURL);done(Error('Street tile unavailable'),tile);};tile.src=tile._blobURL;}).catch(error=>{if(!tile._request.signal.aborted)done(error,tile);});return tile;}});
@@ -23,6 +23,8 @@ export class TransitMap {
   $('county-view').onclick=()=>this.county();
   $('basemap').onclick=()=>{const on=this.map.hasLayer(this.streets);if(on)this.streets.remove();else this.streets.addTo(this.map);$('basemap').setAttribute('aria-pressed',String(!on));$('basemap').querySelector('span').textContent=on?'off':'on';$('osm-credit').hidden=on;$('geometry-note').textContent=on?'Agency geometry · street map off':'GTFS route reference · confirm boarding locations';};
   for(const mode of ['selected','all','none'])$(`routes-${mode}`).onclick=()=>{this.mode=mode;this.activeStop=null;if(mode==='none')this.draw();else this.fit();};
+  this.buildRouteChecklist();
+  $('locate-me').onclick=()=>this.locate();
   $('show-county').disabled=true;this.loadCounty();
   $('show-county').onchange=e=>{if(!this.countyLayer)return;if(e.target.checked)this.countyLayer.addTo(this.map);else this.countyLayer.remove();};
   $('show-stops').onchange=e=>{this.showStops=e.target.checked;this.draw();};
@@ -47,7 +49,7 @@ export class TransitMap {
  drawServiceMaps(){
   this.serviceLayers.clearLayers();
   if(this.mode==='none')return;
-  const features=this.overlays.filter(f=>this.mode==='all'||f.properties.route===this.selected);
+  const features=this.overlays.filter(f=>this.shows(f.properties.route));
   L.geoJSON(features,{
    pane:'serviceAreas',style:feature=>feature.geometry.type==='Point'?{color:'#8c5d14',weight:2,fillColor:'#ffe2a6',fillOpacity:1}:{color:'#a47a2a',weight:1.5,dashArray:'4 4',fillColor:'#d7c17e',fillOpacity:.16},
    pointToLayer:(feature,latlng)=>L.circleMarker(latlng,{radius:6,color:'#8c5d14',weight:2,fillColor:'#ffe2a6',fillOpacity:1}),
@@ -69,24 +71,68 @@ export class TransitMap {
    $('show-county').disabled=false;
   }catch{$('show-county').checked=false;$('show-county').closest('label').append(textNode('small',' · unavailable'));}
  }
- county(){this.activeTrip=null;this.mode='all';this.activeStop=null;this.onCounty?.();this.map.invalidateSize({pan:false});this.map.fitBounds([[42.35502,-74.71158],[42.82956,-74.16468]],{paddingTopLeft:[30,155],paddingBottomRight:[55,75]});this.setRegion(true);this.draw();}
+ county(){this.activeTrip=null;this.mode='all';this.activeStop=null;this.onCounty?.();this.map.invalidateSize({pan:false});this.map.fitBounds([[42.35502,-74.71158],[42.82956,-74.16468]],{paddingTopLeft:[30,155],paddingBottomRight:[55,this.bottomInset(75)]});this.setRegion(true);this.draw();}
  setRegion(regional){$('county-view').classList.toggle('active',regional);$('local-view').classList.toggle('active',!regional);$('map-place').textContent=regional?'Schoharie County':'Cobleskill, New York';}
  selectTrip(id){const trip=this.data.trips.find(t=>t.id===id);if(!trip)return;this.activeTrip=id;this.selected=trip.route;this.activeStop=null;this.mode='selected';this.fit();}
  select(id){this.activeTrip=null;this.selected=id;this.activeStop=null;this.mode='selected';this.fit();}
- stop(id){this.activeStop=id;const s=this.data.stops[id];this.map.invalidateSize({pan:false});this.map.setView([s.lat,s.lon],16);this.draw();}
+ stop(id){this.activeStop=id;const s=this.data.stops[id];this.map.invalidateSize({pan:false});this.centerAbove([s.lat,s.lon],16);this.draw();}
+ // Route filter: 'all', 'none', 'selected' (one route, optionally one run) or 'custom' (checklist).
+ shows(route){return this.mode==='all'||(this.mode==='selected'?route===this.selected:this.mode==='custom'&&this.custom.has(route));}
+ tripVisible(t){return this.mode==='selected'?t.route===this.selected&&(!this.activeTrip||t.id===this.activeTrip):this.shows(t.route);}
+ shownRoutes(){return this.mode==='selected'?[this.selected]:this.mode==='custom'?[...this.custom]:[];}
+ buildRouteChecklist(){
+  const box=$('route-checklist');box.replaceChildren();
+  for(const r of this.routes){const label=document.createElement('label'),input=document.createElement('input'),swatch=textNode('span','');
+   input.type='checkbox';input.value=r.id;input.checked=true;input.onchange=()=>this.showRoutes([...box.querySelectorAll('input:checked')].map(i=>i.value));
+   swatch.className='route-swatch';swatch.style.background=r.color;swatch.setAttribute('aria-hidden','true');
+   label.append(input,swatch,textNode('span',`${r.id==='campus'?'SUNY':r.id} · ${r.name}`));box.append(label);}
+ }
+ showRoutes(list){
+  const ids=this.routes.map(r=>r.id),wanted=ids.filter(id=>list.includes(id));this.activeTrip=null;this.activeStop=null;
+  if(wanted.length===ids.length){this.mode='all';this.custom=new Set();}else if(!wanted.length){this.mode='none';this.custom=new Set();this.draw();return;}else{this.mode='custom';this.custom=new Set(wanted);}
+  this.fit();
+ }
+ // Keep the checklist and the shareable ?routes= link in step with what is drawn.
+ syncRouteFilter(){
+  for(const input of document.querySelectorAll('#route-checklist input'))input.checked=this.shows(input.value);
+  const url=new URL(location.href),value=this.mode==='custom'?[...this.custom].join(','):null;
+  if((url.searchParams.get('routes')||null)!==value){if(value)url.searchParams.set('routes',value);else url.searchParams.delete('routes');history.replaceState(history.state,'',url);}
+ }
+ // On phones the details sheet covers the bottom of the map; keep routes and stops above it.
+ bottomInset(fallback){if(!matchMedia('(max-width:800px)').matches)return fallback;const sheet=document.querySelector('.detail-sheet');return sheet?Math.round(sheet.getBoundingClientRect().height)+40:fallback;}
+ // Centre a point in the part of the map the sheet leaves visible (computed up front,
+ // because a pan after an animated zoom can be lost).
+ centerAbove(latlng,zoom){const inset=this.bottomInset(0);if(!inset){this.map.setView(latlng,zoom);return;}this.map.setView(this.map.unproject(this.map.project(latlng,zoom).add([0,Math.round(inset/2)]),zoom),zoom);}
  fit(){
   this.map.invalidateSize({pan:false});
-  const trips=this.data.trips.filter(t=>this.mode==='all'||(t.route===this.selected&&(!this.activeTrip||t.id===this.activeTrip))),points=trips.flatMap(t=>[...(this.data.shapes[t.shape]||[]),...t.calls.map(c=>{const stop=this.data.stops[c.stop];return [stop.lat,stop.lon];})]);
-  if(this.mode==='all'){points.push([42.35502,-74.71158],[42.82956,-74.16468]);for(const feature of this.overlays){const bounds=L.geoJSON(feature).getBounds();if(bounds.isValid())points.push(bounds.getSouthWest(),bounds.getNorthEast());}}
-  if(points.length)this.map.fitBounds(L.latLngBounds(points),{paddingTopLeft:[30,165],paddingBottomRight:[55,85],maxZoom:15});
-  else {const features=this.overlays.filter(f=>f.properties.route===this.selected);if(features.length)this.map.fitBounds(L.geoJSON(features).getBounds(),{paddingTopLeft:[35,180],paddingBottomRight:[60,85],maxZoom:13});else this.map.setView(this.selected==='campus'?[42.675,-74.499]:[42.61,-74.4],this.selected==='campus'?14:10);}
-  this.setRegion(!['2','2A','campus'].includes(this.selected));this.draw();
+  const trips=this.data.trips.filter(t=>this.tripVisible(t)),points=trips.flatMap(t=>[...(this.data.shapes[t.shape]||[]),...t.calls.map(c=>{const stop=this.data.stops[c.stop];return [stop.lat,stop.lon];})]);
+  if(this.mode==='all')points.push([42.35502,-74.71158],[42.82956,-74.16468]);
+  if(this.mode!=='selected')for(const feature of this.overlays.filter(f=>this.shows(f.properties.route))){const bounds=L.geoJSON(feature).getBounds();if(bounds.isValid())points.push(bounds.getSouthWest(),bounds.getNorthEast());}
+  if(points.length)this.map.fitBounds(L.latLngBounds(points),{paddingTopLeft:[30,165],paddingBottomRight:[55,this.bottomInset(85)],maxZoom:15});
+  else if(this.mode==='selected'){const features=this.overlays.filter(f=>f.properties.route===this.selected);if(features.length)this.map.fitBounds(L.geoJSON(features).getBounds(),{paddingTopLeft:[35,180],paddingBottomRight:[60,this.bottomInset(85)],maxZoom:13});else this.map.setView(this.selected==='campus'?[42.675,-74.499]:[42.61,-74.4],this.selected==='campus'?14:10);}
+  const shown=this.shownRoutes();this.setRegion(!(shown.length&&shown.every(r=>['2','2A','campus'].includes(r))));this.draw();
  }
+ // One-shot "show my location". The position stays in this browser: it centres
+ // the map and is handed to the page to list nearby stops. Pressing again hides it.
+ async locate(){
+  if(this.youLayer){this.clearLocation();return;}
+  const b=$('locate-me');b.disabled=true;b.setAttribute('aria-busy','true');
+  try{
+   const {locateOnce}=await import('./locate.js'),pos=await locateOnce();
+   if(!L.latLngBounds([[41.9,-75.3],[43.3,-73.2]]).contains([pos.lat,pos.lon])){this.onLocateError?.('You appear to be outside the area this map covers, so your position is not shown.');return;}
+   this.youLayer=L.layerGroup([L.circle([pos.lat,pos.lon],{radius:Math.min(Math.max(pos.accuracy||0,10),3000),color:'#1a5fb4',weight:1,fillColor:'#3584e4',fillOpacity:.12,interactive:false}),L.circleMarker([pos.lat,pos.lon],{radius:8,color:'#fff',weight:3,fillColor:'#1a5fb4',fillOpacity:1,interactive:false})]).addTo(this.map);
+   b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Hide my location');
+   this.onLocate?.(pos);this.map.invalidateSize({pan:false});this.centerAbove([pos.lat,pos.lon],Math.max(this.map.getZoom(),15));
+  }catch(error){this.onLocateError?.(error?.message||'Your location could not be found.');}
+  finally{b.disabled=false;b.removeAttribute('aria-busy');}
+ }
+ clearLocation(){this.youLayer?.remove();this.youLayer=null;const b=$('locate-me');b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Show my location');}
  draw(){
   this.map.invalidateSize({pan:false});this.drawServiceMaps();this.routeLayers.clearLayers();this.stopLayers.clearLayers();
   this.busDemo?.sync();
   for(const mode of ['selected','all','none'])$(`routes-${mode}`).setAttribute('aria-pressed',String(this.mode===mode));
-  const trips=this.data.trips.filter(t=>this.mode==='all'||(this.mode==='selected'&&t.route===this.selected&&(!this.activeTrip||t.id===this.activeTrip)));
+  this.syncRouteFilter();
+  const trips=this.data.trips.filter(t=>this.tripVisible(t));
   const shapes=new Set();
   for(const trip of trips){const key=`${trip.route}/${trip.shape}`;if(shapes.has(key))continue;shapes.add(key);const color=this.routes.find(r=>r.id===trip.route)?.color||'#1d7356',points=this.data.shapes[trip.shape];
    L.polyline(points,{color:'#fff',weight:8,opacity:.9,interactive:false}).addTo(this.routeLayers);
@@ -99,14 +145,14 @@ export class TransitMap {
    marker.bindTooltip(textNode('span',s.name+(s.locationNote?' · confirm map location':'')));marker.on('click',()=>this.onStop(id));
    const element=marker.getElement();element.setAttribute('tabindex','0');element.setAttribute('role','button');element.setAttribute('aria-label',`View stop: ${s.name}${visits.length?' · visits '+visits.join(', '):''}`);element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();this.onStop(id);}});
   }
-  const hasOverlay=this.overlays.some(f=>f.properties.route===this.selected);
-  $('map-empty').hidden=trips.length>0||this.mode==='none';
+  const shown=this.shownRoutes(),hasOverlay=this.overlays.some(f=>shown.includes(f.properties.route));
+  $('map-empty').hidden=trips.length>0||!shown.length;
   $('map-empty').textContent=hasOverlay?'Agency reservation areas or map locations are shown. Confirm your pickup with SCPT; no fixed bus path is implied.':'This service has no fixed route line on this map. See the booking details below or check the official schedule.';
   this.drawVehicles();
  }
  drawVehicles(){
   const fresh=this.vehicles.filter(v=>freshVehicle(v));
-  const visible=fresh.filter(v=>this.mode==='all'||(this.mode==='selected'&&v.routeId===this.selected));
+  const visible=fresh.filter(v=>this.mode==='selected'?v.routeId===this.selected:this.shows(v.routeId));
   const visibleIds=new Set(visible.map(v=>v.id));for(const [id,marker] of this.vehicleMarkers)if(!visibleIds.has(id)){this.vehicleLayers.removeLayer(marker);this.vehicleMarkers.delete(id);}
   for(const v of visible){let marker=this.vehicleMarkers.get(v.id);if(!marker){const content=textNode('span',v.routeId);content.className='bus-marker-label';
    marker=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'live-bus-marker',html:content,iconSize:[36,30],iconAnchor:[18,15]}),title:`Bus ${v.label}, route ${v.routeId}`,alt:`Live bus ${v.label}`,zIndexOffset:1000}).addTo(this.vehicleLayers);

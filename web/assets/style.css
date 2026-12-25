@@ -320,3 +320,51 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .demo-controls-3d [role=status] {font-variant-numeric:tabular-nums;font-size:12px}
 .demo-popup p {margin:6px 0}
 @media (max-width:600px){.demo-controls-3d {max-width:205px;padding:8px;font-size:12px}}
+
+/* Map route checklist, stops along the route, stops near you. */
+.route-checklist { border:0; margin:10px 0 4px; padding:0 }
+.route-checklist legend { padding:0; margin-bottom:4px; font-size:12px; font-weight:600 }
+#route-checklist label { display:flex; align-items:center; gap:8px; min-height:36px; font-size:12px; line-height:1.3 }
+.route-swatch { width:14px; height:14px; border-radius:4px; border:1px solid #0002; flex-shrink:0 }
+.stop-neighbours { margin-top:16px; padding-top:14px; border-top:1px solid var(--line) }
+.neighbour-row { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); gap:6px 14px; align-items:start; padding:10px 0; border-bottom:1px solid #edf1eb }
+.neighbour-row .route-badge { height:30px; min-width:30px; font-size:12px }
+.neighbour-col { display:flex; flex-direction:column; align-items:flex-start; min-width:0 }
+.neighbour-col small { margin-bottom:2px; font-size:10px; font-weight:650; letter-spacing:.4px; text-transform:uppercase; color:var(--muted) }
+.neighbour-stop { min-height:36px; padding:6px 0; border:0; background:none; text-align:left; font-size:12px; font-weight:550; color:var(--green) }
+.neighbour-stop:hover { text-decoration:underline; text-underline-offset:4px }
+.neighbour-end { padding:6px 0; font-size:12px; color:var(--muted) }
+.nearby-list { list-style:none; margin:14px 0 0; padding:0 }
+.nearby-stop { display:flex; flex-direction:column; align-items:flex-start; gap:4px; width:100%; min-height:44px; margin-bottom:8px; padding:12px; border:1px solid var(--line); border-radius:8px; background:#fff; text-align:left }
+.nearby-stop:hover { background:var(--mint) }
+.nearby-stop b { font-size:13px }.nearby-stop small { font-size:11px; color:var(--muted) }
+#locate-me[aria-pressed=true] { background:#e3eefc; color:#1a5fb4 }
+/* Desktop keeps the details card below the map; phones turn it into a sheet. */
+.detail-sheet { display:contents }
+.sheet-toggle { display:none }
+.map-area:fullscreen .detail-sheet { display:none }
+
+/* Phones: compact header, the map first and full height, details in a sheet. */
+@media(max-width:800px) {
+ .header { gap:10px; padding:12px 16px 10px }
+ .brand { gap:10px; font-size:20px }.brand-icon { width:36px; height:38px; border-radius:11px }.brand-icon svg { width:21px; height:21px }.brand small { margin-top:3px; font-size:8px }
+ main { display:flex; flex-direction:column }
+ #freshness-banner { order:1; margin:10px 0 }
+ #saved-home { order:2; margin:6px 0 16px }
+ #explorer { order:3 }
+ #explore-heading { order:4; padding:26px 0 6px }
+ #service-alert-status { order:5 }
+ #county-guide { order:6 }
+ .page-view { order:7 }
+ .map-canvas { height:calc(100vh - 80px); height:calc(100svh - 80px); min-height:460px; max-height:920px }
+ .detail-sheet { position:absolute; left:0; right:0; bottom:26px; z-index:5; display:flex; flex-direction:column; max-height:42%; background:#fff; border-top:1px solid var(--line); border-radius:16px 16px 0 0; box-shadow:0 -8px 24px #143b2824 }
+ .detail-sheet.expanded { max-height:calc(100% - 64px) }
+ .sheet-toggle { position:relative; display:block; flex-shrink:0; width:100%; min-height:44px; padding:16px 16px 6px; border:0; background:none; font-size:11px; font-weight:600; color:var(--muted) }
+ .sheet-toggle::before { content:''; position:absolute; top:7px; left:50%; width:38px; height:4px; margin-left:-19px; border-radius:2px; background:#c5d3c1 }
+ .detail-sheet .detail-card { flex:1; min-height:0; max-height:none; overflow-y:auto; padding:2px 17px 18px; border-top:0 }
+ .map-legend { display:none }
+ .map-footer { flex-wrap:nowrap; overflow:hidden; white-space:nowrap }
+ .bus-demo-controls { inset:190px auto auto 12px }
+ .neighbour-row { grid-template-columns:auto minmax(0,1fr); }
+ .neighbour-row .route-badge { grid-row:span 2 }
+}
