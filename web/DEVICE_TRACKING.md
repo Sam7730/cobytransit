@@ -59,6 +59,28 @@ Validation rejects coordinates outside the broad service region (41–44° N, 76
 
 Only assigned vehicles with recent reports are public. The service stores the latest sample per configured device, not a travel history. Configure a host-level rate limit for unauthenticated traffic in production; application validation and per-device throttling are not a network DDoS service.
 
+## Try it on your computer with a pretend bus
+
+`scripts/simulate-gps.mjs` tests the whole path without a real device. It assigns a test vehicle to a route, the way `/operations.html` does, then drives it along that route's GTFS line and sends a `POST /api/gps` every 6 seconds. The positions are simulated, so the script refuses to send to anything but `localhost`.
+
+1. Make local test keys as in step 1 (for example a device called `test-bus-01`) and put them in `.env`. `.env` is ignored by Git; never reuse these keys on a public site.
+2. Start the server that saves data (`npm run dev` has no storage, so tracking stays off there):
+
+   ```sh
+   npm start
+   ```
+
+3. In a second terminal, start the pretend bus:
+
+   ```sh
+   node scripts/simulate-gps.mjs --route 2
+   ```
+
+4. Open `http://localhost:4173/?route=2#explore`. Within 30 seconds a bus marker labelled with the route appears and moves along the line, and the map badge reads "1 live buses".
+5. Press Ctrl+C. The bus leaves the rider map within 90 seconds.
+
+Options: `--route` (`1`, `2`, `2A`, `3` or `22`, the routes with a line to follow), `--vehicle` (defaults to the first device in `GPS_DEVICES_JSON`), `--mph` (default 25), `--every` (seconds between updates, at least 6) and `--base` (for another local port, such as `--base http://localhost:4180`). The pretend bus uses the real device API and dispatcher assignment, so it exercises authentication, validation, storage and the passenger map; it does not test a phone's GPS, rural coverage or a vendor feed.
+
 ## API reference
 
 | Endpoint                | Access            | Behavior                                                                  |

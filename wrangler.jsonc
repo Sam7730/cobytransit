@@ -1,9 +1,22 @@
+// Cloudflare Worker for CobyTransit. Deploy steps: docs/DEPLOYMENT.md ("Cloudflare").
+// `npx wrangler deploy` runs `npm run build` first, then uploads worker/index.js.
 {
   "name": "cobytransit",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-17",
+  // Gives a free https://cobytransit.<your-subdomain>.workers.dev address.
+  // Add your own domain later in the Cloudflare dashboard (Workers → Settings → Domains & Routes).
   "workers_dev": true,
   "no_bundle": true,
   "build": { "command": "npm run build" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Persistent storage for staff notices, GPS reports and bus assignments.
+  // Create the bucket once with: npx wrangler r2 bucket create cobytransit-data
+  // The binding must stay named BUCKET; the code reads env.BUCKET.
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "cobytransit-data" }
+  ]
+  // Secrets (ADMIN_TOKEN, GPS_DEVICES_JSON, DISPATCH_TOKEN, TOMTOM_API_KEY, ...) are
+  // NOT set here. Add them with `npx wrangler secret put NAME`; see docs/DEPLOYMENT.md.
+  // Never set UPDATES_ENABLED on a public Worker.
 }
