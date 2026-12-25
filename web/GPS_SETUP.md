@@ -37,7 +37,7 @@ flowchart LR
   D -->|Fresh positions only| E[Rider map]
 ```
 
-The website already polls every 30 seconds while visible and removes measurements older than 90 seconds. A position is not an arrival prediction: accurate ETAs additionally require trip assignment, direction, stop sequence and delay calculations. Those predictions are not implemented.
+While a bus is live, the website checks for new positions every 6 seconds (every 30 seconds otherwise), glides the marker between real readings, and removes measurements older than 90 seconds. A position is not an arrival prediction: accurate ETAs additionally require trip assignment, direction, stop sequence and delay calculations. Those predictions are not implemented.
 
 ## What to ask a device supplier
 

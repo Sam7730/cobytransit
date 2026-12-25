@@ -52,7 +52,7 @@ Validation rejects coordinates outside the broad service region (41–44° N, 76
 ## 4. Verify the entire path
 
 - Open `/api/vehicles`: the assigned vehicle should appear with `state: "live"`, the original measurement time and accuracy.
-- Select its route on the passenger map; refresh occurs every 15 seconds. Click its vehicle row to center the map.
+- Select its route on the passenger map; while a bus is live the map checks every 6 seconds and glides the marker between readings (every 30 seconds when no bus is live). Click its vehicle row to center the map.
 - Stop uploads. The passenger map hides the report after 90 seconds. The dispatcher can still see it marked **stale** until it expires after 15 minutes.
 - Remove or replace the assignment in dispatch. The old bus must no longer appear on that route.
 - Restart the server. Stored assignments should remain. Offline or failed GPS requests clear passenger markers.

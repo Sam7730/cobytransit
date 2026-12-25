@@ -3,6 +3,8 @@ import './vendor/leaflet.js';
 import {installBusDemo} from './bus-demo.js';
 import {freshVehicle, SERVICE_BOUNDS} from './live-data.js';
 const L=window.L, $=id=>document.getElementById(id);
+// Bus positions refresh quickly while a bus is live; otherwise, and for traffic, every 30 s.
+const LIVE_POLL_MS=6000, IDLE_POLL_MS=30000, TRAFFIC_MS=30000;
 function textNode(tag,text){const node=document.createElement(tag);node.textContent=text;return node;}
 function popup(title,lines){const box=document.createElement('div');box.append(textNode('strong',title));for(const line of lines)box.append(textNode('p',line));return box;}
 export class TransitMap {
@@ -30,12 +32,12 @@ export class TransitMap {
   $('show-stops').onchange=e=>{this.showStops=e.target.checked;this.draw();};
   $('traffic-flow').onchange=e=>this.toggleFlow(e.target.checked);
   $('traffic-incidents').onchange=()=>this.drawIncidents();
-  $('live-refresh').onclick=()=>this.refresh();
+  $('live-refresh').onclick=()=>{this.trafficAt=0;this.refresh();};
   $('fullscreen-map').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.querySelector('.map-area').requestFullscreen();}catch{$('geometry-note').textContent='Full screen is unavailable in this browser.';}};
   document.addEventListener('fullscreenchange',()=>{const full=!!document.fullscreenElement;$('fullscreen-map').setAttribute('aria-pressed',String(full));this.map.invalidateSize();});
   this.expiryTimer=setInterval(()=>this.drawVehicles(),5000);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(this.pollTimer);this.vehicles=[];this.incidents=[];this.drawVehicles();this.drawIncidents();this.toggleFlow(false);$('live-status').textContent='Paused while this tab is hidden';}else this.refresh();});
-  window.addEventListener('offline',()=>{this.vehicles=[];this.incidents=[];this.drawVehicles();this.drawIncidents();this.toggleFlow(false);$('traffic-flow').checked=false;$('live-status').textContent='Offline · live locations unavailable';$('traffic-status').textContent='Offline · check conditions when reconnected';});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(this.pollTimer);this.trafficAt=0;this.vehicles=[];this.incidents=[];this.drawVehicles();this.drawIncidents();this.toggleFlow(false);$('live-status').textContent='Paused while this tab is hidden';}else this.refresh();});
+  window.addEventListener('offline',()=>{this.trafficAt=0;this.vehicles=[];this.incidents=[];this.drawVehicles();this.drawIncidents();this.toggleFlow(false);$('traffic-flow').checked=false;$('live-status').textContent='Offline · live locations unavailable';$('traffic-status').textContent='Offline · check conditions when reconnected';});
   window.addEventListener('online',()=>this.refresh());
   if(new URLSearchParams(location.search).get('demo')==='1')this.busDemo=installBusDemo(this);
   this.refresh();
@@ -153,17 +155,30 @@ export class TransitMap {
  drawVehicles(){
   const fresh=this.vehicles.filter(v=>freshVehicle(v));
   const visible=fresh.filter(v=>this.mode==='selected'?v.routeId===this.selected:this.shows(v.routeId));
-  const visibleIds=new Set(visible.map(v=>v.id));for(const [id,marker] of this.vehicleMarkers)if(!visibleIds.has(id)){this.vehicleLayers.removeLayer(marker);this.vehicleMarkers.delete(id);}
+  const visibleIds=new Set(visible.map(v=>v.id));for(const [id,marker] of this.vehicleMarkers)if(!visibleIds.has(id)){cancelAnimationFrame(marker._glide);clearTimeout(marker._settle);this.vehicleLayers.removeLayer(marker);this.vehicleMarkers.delete(id);}
   for(const v of visible){let marker=this.vehicleMarkers.get(v.id);if(!marker){const content=textNode('span',v.routeId);content.className='bus-marker-label';
    marker=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'live-bus-marker',html:content,iconSize:[36,30],iconAnchor:[18,15]}),title:`Bus ${v.label}, route ${v.routeId}`,alt:`Live bus ${v.label}`,zIndexOffset:1000}).addTo(this.vehicleLayers);
-   this.vehicleMarkers.set(v.id,marker);}
-   marker.setLatLng([v.lat,v.lon]);const label=marker.getElement()?.querySelector('.bus-marker-label');if(label)label.textContent=v.routeId;
-   marker.bindPopup(popup(`Bus ${v.label} · Route ${v.routeId}`,[`GPS measured ${new Date(v.timestamp*1000).toLocaleTimeString('en-US',{timeZone:'America/New_York'})} ET · ${Math.max(0,Math.floor(Date.now()/1000-v.timestamp))} seconds ago`,'Location only. Use the timetable for scheduled departures; no live arrival prediction is provided.']));
+   marker._target=[v.lat,v.lon];marker._time=v.timestamp;this.vehicleMarkers.set(v.id,marker);}
+   // A new reading: glide to it over the time since the previous reading, so the bus keeps moving until the next one.
+   if(marker._target[0]!==v.lat||marker._target[1]!==v.lon){this.glide(marker,[v.lat,v.lon],(v.timestamp-marker._time)*1000);marker._target=[v.lat,v.lon];marker._time=v.timestamp;}
+   const label=marker.getElement()?.querySelector('.bus-marker-label');if(label)label.textContent=v.routeId;
+   marker.bindPopup(popup(`Bus ${v.label} · Route ${v.routeId}`,[`GPS measured ${new Date(v.timestamp*1000).toLocaleTimeString('en-US',{timeZone:'America/New_York'})} ET · ${Math.max(0,Math.floor(Date.now()/1000-v.timestamp))} seconds ago`,'Between GPS readings the marker glides in a straight line, so it can trail the bus by a few seconds.','Location only. Use the timetable for scheduled departures; no live arrival prediction is provided.']));
   }
   if(this.vehicles.length&&!fresh.length)$('live-status').textContent='GPS positions expired · waiting for fresh data';
   $('gps-badge').textContent=fresh.length?`${fresh.length} live buses`:'Scheduled times';
   $('gps-badge').dataset.live=String(fresh.length>0);
   $('live-summary').textContent=fresh.length?`${visible.length} buses shown for your route filter. GPS expires after 90 seconds.${this.activeTrip?' Vehicles are matched to the route, not this specific run.':''}`:'No current bus positions to display.';
+ }
+ // Straight-line glide between two real GPS readings. Jumps instead for reduced
+ // motion, hidden tabs and implausible gaps (a reassigned or restarted device).
+ glide(marker,to,ms){
+  cancelAnimationFrame(marker._glide);clearTimeout(marker._settle);const from=marker.getLatLng(),gap=this.map.distance(from,to);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden||gap<1||gap>3000||!(ms>0)){marker.setLatLng(to);return;}
+  const duration=Math.min(Math.max(ms,2000),20000),start=performance.now();
+  const step=now=>{const t=Math.min(1,(now-start)/duration);marker.setLatLng([from.lat+(to[0]-from.lat)*t,from.lng+(to[1]-from.lng)*t]);if(t<1)marker._glide=requestAnimationFrame(step);};
+  marker._glide=requestAnimationFrame(step);
+  // If the browser pauses animation frames, still land on the real reading.
+  marker._settle=setTimeout(()=>{cancelAnimationFrame(marker._glide);marker.setLatLng(to);},duration+250);
  }
  toggleFlow(enabled){
   if(this.flow){this.flow.remove();this.flow=null;}
@@ -181,18 +196,22 @@ export class TransitMap {
  async refresh(){
   clearTimeout(this.pollTimer);if(this.refreshing||document.hidden)return;this.refreshing=true;$('live-refresh').disabled=true;
   const fetchJson=async path=>{const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('Unavailable');return r.json();};
-  const results=await Promise.allSettled([fetchJson('./api/vehicles'),fetchJson('./api/traffic')]);
+  const withTraffic=!this.trafficAt||Date.now()-this.trafficAt>=TRAFFIC_MS;
+  const results=await Promise.allSettled([fetchJson('./api/vehicles'),withTraffic?fetchJson('./api/traffic'):null]);
   if(document.hidden||!navigator.onLine){this.refreshing=false;$('live-refresh').disabled=false;return;}
   const buses=results[0],traffic=results[1];
   if(buses.status==='fulfilled'&&Array.isArray(buses.value.vehicles)){this.vehicles=buses.value.vehicles;$('live-status').textContent=buses.value.message;}
   else{this.vehicles=[];$('live-status').textContent='Live bus service unavailable · use the published timetable';}
   this.drawVehicles();
-  if(traffic.status==='fulfilled'&&Array.isArray(traffic.value.incidents)){
+  if(withTraffic){this.trafficAt=Date.now();
+  if(traffic.status==='fulfilled'&&Array.isArray(traffic.value?.incidents)){
    const state=traffic.value;this.incidents=state.connected?state.incidents:[];$('traffic-status').textContent=state.message;
    $('traffic-updated').textContent=state.connected?`Traffic checked ${new Date(state.checkedAt).toLocaleTimeString('en-US',{timeZone:'America/New_York'})} ET · TomTom`:'';
    for(const id of ['traffic-flow','traffic-incidents']){$(id).disabled=!state.connected;if(!state.connected)$(id).checked=false;}
    $('traffic-options').hidden=!state.connected;$('traffic-credit').hidden=!state.connected;this.toggleFlow(state.connected&&$('traffic-flow').checked);
   }else{this.incidents=[];this.toggleFlow(false);for(const id of ['traffic-flow','traffic-incidents']){$(id).disabled=true;$(id).checked=false;}$('traffic-status').textContent='Traffic service unavailable · check 511NY';$('traffic-updated').textContent='';$('traffic-credit').hidden=true;$('traffic-options').hidden=true;}
-  this.drawIncidents();this.refreshing=false;$('live-refresh').disabled=false;if(!document.hidden)this.pollTimer=setTimeout(()=>this.refresh(),30000);
+  this.drawIncidents();}
+  this.refreshing=false;$('live-refresh').disabled=false;
+  if(!document.hidden)this.pollTimer=setTimeout(()=>this.refresh(),this.vehicles.some(v=>freshVehicle(v))?LIVE_POLL_MS:IDLE_POLL_MS);
  }
 }
