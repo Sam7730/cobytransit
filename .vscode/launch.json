@@ -14,8 +14,8 @@
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
-        "pattern": "CobyTransit preview ready",
-        "uriFormat": "http://localhost:4173",
+        "pattern": "CobyTransit preview ready at (http://localhost:\\d+)",
+        "uriFormat": "%s",
         "action": "openExternally"
       }
     },
@@ -29,8 +29,8 @@
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"],
       "serverReadyAction": {
-        "pattern": "CobyTransit ready on port (\\d+)",
-        "uriFormat": "http://localhost:%s",
+        "pattern": "CobyTransit ready at (http://localhost:\\d+)",
+        "uriFormat": "%s",
         "action": "openExternally"
       }
     },

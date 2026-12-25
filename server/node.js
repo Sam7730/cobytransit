@@ -63,7 +63,7 @@ if (
   server.listen(
     Number(process.env.PORT || 4173),
     process.env.HOST || "0.0.0.0",
-    () => console.log(`CobyTransit ready on port ${process.env.PORT || 4173}`),
+    () => console.log(`CobyTransit ready at http://localhost:${Number(process.env.PORT || 4173)}  (press Ctrl+C to stop)`),
   );
   for (const signal of ["SIGINT", "SIGTERM"])
     process.on(signal, () => server.close(() => process.exit(0)));
