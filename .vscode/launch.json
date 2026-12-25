@@ -1,0 +1,48 @@
+{
+  // Press F5 (or Run and Debug → "Run CobyTransit") to start the site.
+  // Your browser opens http://localhost:4173 when the server is ready.
+  // Stop it with the red square in the debug toolbar, or Shift+F5.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run CobyTransit",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "pattern": "CobyTransit preview ready",
+        "uriFormat": "http://localhost:4173",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Run CobyTransit (Node server with saved data)",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": {
+        "pattern": "CobyTransit ready on port (\\d+)",
+        "uriFormat": "http://localhost:%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "Run tests",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["test"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}
