@@ -156,18 +156,28 @@ export class TransitMap {
   const fresh=this.vehicles.filter(v=>freshVehicle(v));
   const visible=fresh.filter(v=>this.mode==='selected'?v.routeId===this.selected:this.shows(v.routeId));
   const visibleIds=new Set(visible.map(v=>v.id));for(const [id,marker] of this.vehicleMarkers)if(!visibleIds.has(id)){cancelAnimationFrame(marker._glide);clearTimeout(marker._settle);this.vehicleLayers.removeLayer(marker);this.vehicleMarkers.delete(id);}
-  for(const v of visible){let marker=this.vehicleMarkers.get(v.id);if(!marker){const content=textNode('span',v.routeId);content.className='bus-marker-label';
-   marker=L.marker([v.lat,v.lon],{icon:L.divIcon({className:'live-bus-marker',html:content,iconSize:[36,30],iconAnchor:[18,15]}),title:`Bus ${v.label}, route ${v.routeId}`,alt:`Live bus ${v.label}`,zIndexOffset:1000}).addTo(this.vehicleLayers);
-   marker._target=[v.lat,v.lon];marker._time=v.timestamp;this.vehicleMarkers.set(v.id,marker);}
+  for(const v of visible){let marker=this.vehicleMarkers.get(v.id);if(!marker){
+   marker=L.marker([v.lat,v.lon],{icon:this.busIcon(v.routeId),title:`Bus ${v.label}, route ${v.routeId}`,alt:`Live bus ${v.label}`,zIndexOffset:1000}).addTo(this.vehicleLayers);
+   marker._target=[v.lat,v.lon];marker._time=v.timestamp;marker._route=v.routeId;this.vehicleMarkers.set(v.id,marker);}
    // A new reading: glide to it over the time since the previous reading, so the bus keeps moving until the next one.
    if(marker._target[0]!==v.lat||marker._target[1]!==v.lon){this.glide(marker,[v.lat,v.lon],(v.timestamp-marker._time)*1000);marker._target=[v.lat,v.lon];marker._time=v.timestamp;}
-   const label=marker.getElement()?.querySelector('.bus-marker-label');if(label)label.textContent=v.routeId;
+   if(marker._route!==v.routeId){marker.setIcon(this.busIcon(v.routeId));marker._route=v.routeId;}
    marker.bindPopup(popup(`Bus ${v.label} · Route ${v.routeId}`,[`GPS measured ${new Date(v.timestamp*1000).toLocaleTimeString('en-US',{timeZone:'America/New_York'})} ET · ${Math.max(0,Math.floor(Date.now()/1000-v.timestamp))} seconds ago`,'Between GPS readings the marker glides in a straight line, so it can trail the bus by a few seconds.','Location only. Use the timetable for scheduled departures; no live arrival prediction is provided.']));
   }
   if(this.vehicles.length&&!fresh.length)$('live-status').textContent='GPS positions expired · waiting for fresh data';
   $('gps-badge').textContent=fresh.length?`${fresh.length} live buses`:'Scheduled times';
   $('gps-badge').dataset.live=String(fresh.length>0);
   $('live-summary').textContent=fresh.length?`${visible.length} buses shown for your route filter. GPS expires after 90 seconds.${this.activeTrip?' Vehicles are matched to the route, not this specific run.':''}`:'No current bus positions to display.';
+ }
+ // A bus badge in the route's colour with the route number, plus a soft "live" pulse.
+ // Built with DOM nodes (no HTML strings); the colour is set through the CSSOM.
+ busIcon(routeId){
+  const route=this.routes.find(r=>r.id===routeId),text=routeId==='campus'?'SUNY':String(routeId),NS='http://www.w3.org/2000/svg';
+  const box=document.createElement('span'),pulse=textNode('span',''),body=document.createElement('span'),label=textNode('span',text),svg=document.createElementNS(NS,'svg'),use=document.createElementNS(NS,'use');
+  box.className='bus-marker';box.style.setProperty('--bus-color',route?.color||'#175d47');pulse.className='bus-marker-pulse';body.className='bus-marker-body';label.className='bus-marker-label';
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');use.setAttribute('href','#bus');svg.append(use);body.append(svg,label);box.append(pulse,body);
+  const width=40+text.length*9;
+  return L.divIcon({className:'live-bus-marker',html:box,iconSize:[width,30],iconAnchor:[width/2,15],popupAnchor:[0,-16]});
  }
  // Straight-line glide between two real GPS readings. Jumps instead for reduced
  // motion, hidden tabs and implausible gaps (a reassigned or restarted device).
