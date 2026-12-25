@@ -187,7 +187,7 @@ Configure these on your hosting server only when you have the corresponding serv
 
 Use your host's environment/secret settings, not browser JavaScript or committed files. The local server reads process environment variables; it does **not** automatically load a `.env` file.
 
-The app refreshes GPS every 30 seconds while visible and hides readings older than 90 seconds. Scheduled departures are not live ETAs. See [LIVE_TRACKING.md](LIVE_TRACKING.md) for feed formats, setup and testing.
+While a live bus is reporting, the map checks for new positions every 6 seconds (otherwise every 30 seconds) and glides each bus smoothly between real GPS readings. It hides readings older than 90 seconds. Scheduled departures are not live ETAs. See [LIVE_TRACKING.md](LIVE_TRACKING.md) for feed formats, setup and testing.
 
 ## Optional developer tools
 
