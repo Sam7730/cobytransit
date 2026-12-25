@@ -198,3 +198,52 @@ export function upcomingDepartures(data,stop,now=new Date(),limit=3){
   }
   return result;
 }
+
+// Stops just before and after a stop, grouped by route, from timetable order.
+// With a run that visits the stop, only that run's order is used; otherwise
+// every run of each route contributes, so loops and repeated visits can list
+// more than one neighbour. Nothing is inferred beyond the imported calls.
+export function stopNeighbours(data, id, tripId = null) {
+  if (!Object.hasOwn(data.stops, id)) return { run: null, groups: [] };
+  const run = data.trips.find(t => t.id === tripId && t.calls.some(c => c.stop === id)) || null;
+  const groups = new Map();
+  for (const trip of run ? [run] : data.trips) {
+    trip.calls.forEach((call, i) => {
+      if (call.stop !== id) return;
+      const group = groups.get(trip.route) || { route: trip.route, previous: [], next: [] };
+      groups.set(trip.route, group);
+      const before = trip.calls[i - 1]?.stop, after = trip.calls[i + 1]?.stop;
+      if (before && before !== id && !group.previous.includes(before)) group.previous.push(before);
+      if (after && after !== id && !group.next.includes(after)) group.next.push(after);
+    });
+  }
+  return { run, groups: [...groups.values()] };
+}
+
+// Straight-line (great-circle) distance; not a walking route.
+export function distanceMeters(a, b) {
+  const rad = d => d * Math.PI / 180, dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371008.8 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// Nearest stops that imported trips actually serve, closest first.
+export function nearestStops(data, lat, lon, limit = 3) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+  const served = new Set(data.trips.flatMap(t => t.calls.map(c => c.stop)));
+  return [...served].filter(id => Object.hasOwn(data.stops, id))
+    .map(id => ({ stop: data.stops[id], meters: distanceMeters({ lat, lon }, data.stops[id]) }))
+    .sort((a, b) => a.meters - b.meters || a.stop.name.localeCompare(b.stop.name)).slice(0, limit);
+}
+
+export function formatDistance(meters) {
+  const miles = meters / 1609.344;
+  return miles < 0.1 ? `${Math.max(50, Math.round(meters * 3.28084 / 50) * 50)} ft` : `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} mi`;
+}
+
+// Map route filter for shareable links: known route IDs only, catalog order, no duplicates.
+export function parseRouteFilter(value, routeIds) {
+  if (typeof value !== 'string' || value.length > 200) return [];
+  const wanted = new Set(value.split(',').map(s => s.trim()));
+  return routeIds.filter(id => wanted.has(id));
+}

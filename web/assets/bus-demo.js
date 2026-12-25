@@ -63,7 +63,7 @@ export function installBusDemo(view){
  function rebuild(){
   const previous=new Map(markers.map(m=>[m.key,m]));layer.clearLayers();markers=[];const seen=new Set();
   for(const trip of view.data.trips){
-   if(view.mode==='none'||(view.mode==='selected'&&(trip.route!==view.selected||(view.activeTrip&&trip.id!==view.activeTrip)))||seen.has(trip.route))continue;
+   if(!view.tripVisible(trip)||seen.has(trip.route))continue;
    const points=view.data.shapes[trip.shape];if(!Array.isArray(points)||points.length<2)continue;
    const g=geometry(points,view.map);if(g.total<1)continue;seen.add(trip.route);
    const key=trip.route+'/'+trip.shape,old=previous.get(key);

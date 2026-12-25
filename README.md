@@ -26,7 +26,7 @@ This command requires Python 3.9+ and internet access. It saves a report to `.qa
 
 Version 2.3 combines the audited GitHub interface with the earlier hosted transfer planner, Node/Docker server and authenticated device/dispatch tools. The hosted Site and GitHub previously had different source histories. Deployments must use the same reviewed release; changing GitHub alone does not publish the connected Site.
 
-Use `/staff` for service notices, `/operations.html` for device assignments, and `/driver.html` only for an authorized foreground GPS test. The passenger page never requests your location. Actual SCPT devices remain unconnected.
+Use `/staff` for service notices, `/operations.html` for device assignments, and `/driver.html` only for an authorized foreground GPS test. The passenger page asks for your location only when a rider presses **Show my location**; the position stays in the browser. Actual SCPT devices remain unconnected.
 
 ## What the website does
 

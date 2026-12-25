@@ -279,24 +279,26 @@ test("removed device credentials immediately remove its position from passenger 
   env.GPS_DEVICES_JSON = JSON.stringify({ "bus-02": deviceB });
   assert.equal((await (await call("/api/vehicles")).json()).vehicles.length, 0);
 });
-test("only the explicit GPS device page receives geolocation permission", async () => {
+test("only the GPS device page and the passenger page receive geolocation permission", async () => {
   const env = {
     LOCAL_ASSET_CONTENTS: {
+      "/index.html": { body: "<title>Passenger</title>", type: "text/html" },
       "/driver.html": { body: "<title>Device</title>", type: "text/html" },
       "/operations.html": {
         body: "<title>Operations</title>",
         type: "text/html",
       },
+      "/staff.html": { body: "<title>Staff</title>", type: "text/html" },
     },
   };
-  for (const page of ["driver", "operations"]) {
-    const r = await handler.fetch(
-      new Request(`https://transit.example/${page}.html`),
-      env,
-    );
+  // The passenger page needs it only for the one-shot "Show my location" button.
+  const allowed = { "/": true, "/index.html": true, "/driver.html": true, "/operations.html": false, "/staff": false };
+  for (const [page, allow] of Object.entries(allowed)) {
+    const r = await handler.fetch(new Request(`https://transit.example${page}`), env);
     assert.match(
       r.headers.get("Permissions-Policy"),
-      page === "driver" ? /geolocation=\(self\)/ : /geolocation=\(\)/,
+      allow ? /geolocation=\(self\)/ : /geolocation=\(\)/,
+      page,
     );
   }
 });

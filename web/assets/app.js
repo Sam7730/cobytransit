@@ -1,6 +1,6 @@
 import {validateAlerts,alertsFor} from './alerts.js';
 import {routes,routeUrl,sources,notices,serviceDetails} from './catalog.js';
-import {localNow,minutes,formatTime,activeService,tripRuns,requestStop,departures,upcomingDepartures,plan,validDate,lastDeparture,returnsFor,journeyOptions,nextJourney,stopService} from './engine.js';
+import {localNow,minutes,formatTime,activeService,tripRuns,requestStop,departures,upcomingDepartures,plan,validDate,lastDeparture,returnsFor,journeyOptions,nextJourney,stopService,stopNeighbours,nearestStops,formatDistance,parseRouteFilter} from './engine.js';
 import {validateSnapshot,freshness} from './validation.js';
 import {TransitMap} from './map.js';
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -29,9 +29,25 @@ function renderList(){const body=$('service-list');body.replaceChildren();$('fil
 }
 function stopRoutes(id){return [...new Set(data.trips.filter(t=>t.calls.some(c=>c.stop===id)).map(t=>t.route))].sort();}
 function revealMap(){const wasList=$('explorer').classList.contains('list-mode');$('explorer').classList.remove('list-mode');$('show-list').setAttribute('aria-pressed','false');$('show-map').setAttribute('aria-pressed','true');if(wasList)document.querySelector('.map-area').scrollIntoView({block:'start'});}
-function selectRoute(id){if(!routes.some(r=>r.id===id))return;selected=id;stopId=null;activeTrip=null;journey=null;revealMap();renderList();renderRoute();map.select(id);updateLocation();focusDetail();}
+// Phones show details in a sheet over the map; a new selection starts it collapsed.
+function setSheet(expanded){$('detail-sheet').classList.toggle('expanded',expanded);$('sheet-toggle').setAttribute('aria-expanded',String(expanded));$('sheet-toggle').textContent=expanded?'Show less · back to the map':'Show more details';}
+function resetSheet(){setSheet(false);$('detail').scrollTop=0;}
+// Stops near the rider's position. The position came from the map's one-shot
+// request and is not stored, sent or added to the address bar.
+function showNearby(pos){
+ stopId=null;updateLocation();resetSheet();const card=$('detail');card.replaceChildren();
+ const near=nearestStops(data,pos.lat,pos.lon,3),head=el('div','detail-head'),copy=el('div');
+ copy.append(el('h2','','Stops near you'),el('p','',`Straight-line distance${Number.isFinite(pos.accuracy)?`, location accurate to about ${formatDistance(pos.accuracy)}`:''}. Your location stays on this device.`));head.append(icon('locate'),copy);card.append(head);
+ const list=el('ol','nearby-list');
+ for(const {stop,meters} of near){const item=el('li'),b=button('','nearby-stop',()=>showStop(stop.id));b.append(el('b','',stop.name),el('small','',`${formatDistance(meters)} away · Routes ${stopRoutes(stop.id).join(', ')}`));item.append(b);list.append(item);}
+ card.append(list);
+ if(near[0]&&near[0].meters>8047)card.append(el('p','reservation-details','The closest fixed-route stop is more than 5 miles away. Route 5 reservation pickups or another SCPT service may reach you: call dispatch at 518-234-0952.'));
+ card.append(el('p','detail-note','Distances are as the crow flies, not walking routes. Check the stop location and departures before you go.'));
+ const tools=el('div','detail-tools');tools.append(button('Hide my location','schedule-link',()=>{map.clearLocation();renderRoute();}),button('Back to route details','schedule-link',()=>renderRoute()));card.append(tools);focusDetail();
+}
+function selectRoute(id){if(!routes.some(r=>r.id===id))return;selected=id;stopId=null;activeTrip=null;journey=null;revealMap();resetSheet();renderList();renderRoute();map.select(id);updateLocation();focusDetail();}
 function updateLocation(){const url=new URL(location.href);if(selected)url.searchParams.set('route',selected);else url.searchParams.delete('route');if(stopId)url.searchParams.set('stop',stopId);else url.searchParams.delete('stop');if(activeTrip){url.searchParams.set('run',activeTrip);url.searchParams.set('date',runDate);}else{url.searchParams.delete('run');url.searchParams.delete('date');}history.replaceState(null,'',url);}
-function shareSelection(){const url=new URL(location.pathname,location.origin);if(selected)url.searchParams.set('route',selected);if(stopId)url.searchParams.set('stop',stopId);if(activeTrip){url.searchParams.set('run',activeTrip);url.searchParams.set('date',runDate);}url.hash='explore';$('share-url').value=url.href;$('share-message').textContent='';$('share-dialog').showModal();$('share-url').focus();$('share-url').select();}
+function shareSelection(){const url=new URL(location.pathname,location.origin),shownRoutes=new URLSearchParams(location.search).get('routes');if(shownRoutes)url.searchParams.set('routes',shownRoutes);if(selected)url.searchParams.set('route',selected);if(stopId)url.searchParams.set('stop',stopId);if(activeTrip){url.searchParams.set('run',activeTrip);url.searchParams.set('date',runDate);}url.hash='explore';$('share-url').value=url.href;$('share-message').textContent='';$('share-dialog').showModal();$('share-url').focus();$('share-url').select();}
 function renderRoute(){
  const card=$('detail');card.replaceChildren();
  if(!selected){
@@ -71,13 +87,29 @@ function renderDepartures(id){
  if(!next.length)list.append(el('p','empty-list','No standard departures in the next seven days of this schedule. Check the official timetable or call dispatch.'));
  board.append(list);
 }
+// Walk along a route: the stops just before and after this one, by route.
+function renderNeighbours(card,id){
+ const nav=stopNeighbours(data,id,activeTrip);if(!nav.groups.length)return;
+ const box=el('section','stop-neighbours'),head=el('div','departure-title');box.setAttribute('aria-label','Stops before and after this one');
+ head.append(el('strong','','ALONG THE ROUTE'),el('span','',nav.run?`${(nav.run.runLabel||'This run').toUpperCase()} ORDER`:'TIMETABLE ORDER'));box.append(head);
+ const order=id=>routes.findIndex(r=>r.id===id);
+ for(const group of nav.groups.sort((a,b)=>order(a.route)-order(b.route))){
+  const r=routes.find(x=>x.id===group.route);if(!r)continue;const row=el('div','neighbour-row');
+  const column=(label,words,ids,end)=>{const col=el('div','neighbour-col');col.append(el('small','',label));if(!ids.length)col.append(el('span','neighbour-end',end));
+   for(const sid of ids.slice(0,3)){const b=button(data.stops[sid].name,'neighbour-stop',()=>showStop(sid));b.setAttribute('aria-label',`${words} on Route ${r.id}: ${data.stops[sid].name}`);col.append(b);}
+   if(ids.length>3)col.append(el('span','neighbour-end',`+${ids.length-3} more in the timetable`));return col;};
+  row.append(badge(r),column('← Previous','Previous stop',group.previous,nav.run?'Start of this run':'Start of route'),column('Next →','Next stop',group.next,nav.run?'End of this run':'End of route'));box.append(row);
+ }
+ box.append(el('p','small muted',nav.run?'Order of the run you chose. Choose another run in the route details to see its order.':'Taken from every run in the timetable, so loops can list more than one stop. Request and drop-off-only stops are included.'));
+ card.append(box);
+}
 function showStop(id,move=true){
- if(!Object.hasOwn(data.stops,id))return;stopId=id;const stop=data.stops[id],card=$('detail');if(move)revealMap();card.replaceChildren();
+ if(!Object.hasOwn(data.stops,id))return;stopId=id;const stop=data.stops[id],card=$('detail');if(move){revealMap();resetSheet();}card.replaceChildren();
  const head=el('div','detail-head'),copy=el('div'),actions=el('div','detail-actions'),save=button(saved.has(id)?'★ Saved':'☆ Save stop','secondary',()=>toggleSaved(id));save.setAttribute('aria-pressed',String(saved.has(id)));
  copy.append(el('h2','',stop.name),el('p','',`Bus stop · ${stopRoutes(id).length?'Routes '+stopRoutes(id).join(', '):'No imported scheduled service'}`));actions.append(save);
  if(stopRoutes(id).length)actions.append(button('Plan from here','primary',()=>{$('from').value=id;switchView('plan');}));
  head.append(icon('pin'),copy,actions);card.append(head);
- const board=el('div','departure-board');board.id='departure-board';card.append(board);renderDepartures(id);
+ const board=el('div','departure-board');board.id='departure-board';card.append(board);renderDepartures(id);renderNeighbours(card,id);
  const service=stopService(data,id);if(!service.standard)card.append(el('p','reservation-details',`${service.status}. Confirm this stop with dispatch before planning a pickup.`));
  const accessible=stop.wheelchair==='1'?'Accessible boarding reported':stop.wheelchair==='2'?'Boarding reported inaccessible':'Boarding accessibility not specified';
  if(stop.locationNote)card.append(el('p','reservation-details',stop.locationNote));
@@ -107,7 +139,8 @@ function renderRun(){const t=data.trips.find(t=>t.id===$('run-select').value);$(
 async function main(){try{let response=await fetch('./api/snapshot',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)}).catch(()=>null);if(!response?.ok)response=await fetch('./assets/transit.json',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('Schedule fetch failed');offlineSnapshot=response.headers.get('X-CobyTransit-Offline')==='1';data=await response.json();validateSnapshot(data);
  try{const a=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(a))saved=new Set(a.filter(v=>typeof v==='string'&&Object.hasOwn(data.stops,v)).slice(0,65));}catch{}
  const initialParams=new URLSearchParams(location.search);
- map=new TransitMap(data,routes,id=>showStop(id),()=>{selected=null;stopId=null;activeTrip=null;journey=null;renderList();renderRoute();updateLocation();});map.county();renderList();renderRoute();fillPlanner();renderNotices();renderSources();renderSavedHome();updateFreshness();setupOffline();refreshAlerts();setInterval(()=>{if(!document.hidden)refreshAlerts();},60000);window.addEventListener('online',refreshAlerts);window.addEventListener('offline',refreshAlerts);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAlerts();});
+ map=new TransitMap(data,routes,id=>showStop(id),()=>{selected=null;stopId=null;activeTrip=null;journey=null;renderList();renderRoute();updateLocation();},{onLocate:showNearby,onLocateError:toast});
+ $('sheet-toggle').onclick=()=>setSheet(!$('detail-sheet').classList.contains('expanded'));map.county();renderList();renderRoute();fillPlanner();renderNotices();renderSources();renderSavedHome();updateFreshness();setupOffline();refreshAlerts();setInterval(()=>{if(!document.hidden)refreshAlerts();},60000);window.addEventListener('online',refreshAlerts);window.addEventListener('offline',refreshAlerts);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAlerts();});
  const setMobileView=list=>{$('explorer').classList.toggle('list-mode',list);$('show-list').setAttribute('aria-pressed',String(list));$('show-map').setAttribute('aria-pressed',String(!list));if(list)document.querySelector('.sidebar').scrollIntoView({block:'start'});else map.draw();};$('show-list').onclick=()=>setMobileView(true);$('show-map').onclick=()=>setMobileView(false);
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchView(b.dataset.view));document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;renderList();});document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(c=>{c.classList.toggle('active',c===b);c.setAttribute('aria-pressed',String(c===b));});renderList();});
  const syncSearch=()=>{query=$('search').value.trim().toLowerCase().slice(0,100);renderList();};for(const event of ['input','change','search','keyup'])$('search').addEventListener(event,syncSearch);$('run-search').onclick=syncSearch;$('close-schedule').onclick=()=>$('schedule-dialog').close();
@@ -120,7 +153,9 @@ async function main(){try{let response=await fetch('./api/snapshot',{credentials
  setInterval(()=>{if(!document.hidden){updateFreshness();if(stopId)renderDepartures(stopId);renderSavedHome();}},30000);
  $('clear-saved').onclick=()=>{saved.clear();try{localStorage.removeItem(storageKey);}catch{}renderList();renderSavedHome();$('privacy-message').textContent='All saved stops have been cleared from this browser.';};
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!$('schedule-dialog').open&&!$('share-dialog').open&&!$('report-dialog').open){e.preventDefault();switchView('explore');if(getComputedStyle(document.querySelector('.sidebar')).display==='none')$('show-list').click();$('search').focus();}});
- window.addEventListener('hashchange',()=>switchView(location.hash.slice(1)));const params=initialParams;if(routes.some(r=>r.id===params.get('route')))selectRoute(params.get('route'));if(data.trips.some(t=>t.id===params.get('run')&&t.route===selected))openTrip(params.get('run'),validDate(params.get('date'))?params.get('date'):localNow().date);if(Object.hasOwn(data.stops,params.get('stop')))showStop(params.get('stop'));switchView(location.hash.slice(1)||'explore');
+ window.addEventListener('hashchange',()=>switchView(location.hash.slice(1)));const params=initialParams;if(routes.some(r=>r.id===params.get('route')))selectRoute(params.get('route'));if(data.trips.some(t=>t.id===params.get('run')&&t.route===selected))openTrip(params.get('run'),validDate(params.get('date'))?params.get('date'):localNow().date);if(Object.hasOwn(data.stops,params.get('stop')))showStop(params.get('stop'));
+ const routeFilter=parseRouteFilter(params.get('routes')||'',routes.map(r=>r.id));if(routeFilter.length&&!params.get('run')&&!params.get('stop'))map.showRoutes(routeFilter);
+ switchView(location.hash.slice(1)||'explore');
  }catch(error){$('service-list').replaceChildren(el('p','empty-list','The local schedule could not load. Refresh this page or check official transit information at ridescpt.com.'));$('detail').append(el('p','muted','Schedule data is unavailable. Please confirm your trip with dispatch: 518-234-0952.'));console.error('CobyTransit could not initialize.');}}
 function formatInputTime(n){return `${String(Math.min(23,Math.floor(n/60))).padStart(2,'0')}:${String(Math.min(59,n%60)).padStart(2,'0')}`;}
 function updateFreshness(){if(!data)return;const state=freshness(data.meta,new Date(),offlineSnapshot||!navigator.onLine);$('freshness-banner').dataset.level=state.level;$('freshness-text').textContent=state.text;$('about-freshness').textContent=`Snapshot downloaded ${data.meta.retrieved}; coverage through ${data.meta.validUntil}. Last source check: ${data.meta.checkedAt?new Date(data.meta.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'not recorded'}.`;}
@@ -143,7 +178,7 @@ function callDescription(c){
  if(c.reviewNote)text+=' · '+c.reviewNote;
  return text;
 }
-function openTrip(id,date=localNow().date,result=null){const trip=data.trips.find(t=>t.id===id);if(!trip)return;selected=trip.route;stopId=null;activeTrip=id;runDate=validDate(date)?date:localNow().date;journey=result;switchView('explore');revealMap();renderList();renderRoute();map.selectTrip(id);updateLocation();document.querySelector('.map-area').scrollIntoView({block:'start'});focusDetail();}
+function openTrip(id,date=localNow().date,result=null){const trip=data.trips.find(t=>t.id===id);if(!trip)return;selected=trip.route;stopId=null;activeTrip=id;runDate=validDate(date)?date:localNow().date;journey=result;switchView('explore');revealMap();resetSheet();renderList();renderRoute();map.selectTrip(id);updateLocation();document.querySelector('.map-area').scrollIntoView({block:'start'});focusDetail();}
 function renderTripPicker(card,trips){
  const box=el('section','run-explorer'),controls=el('div','form-pair'),runBox=el('div'),dateBox=el('div'),select=el('select'),date=el('input');select.id='map-run-select';date.id='map-run-date';date.type='date';date.value=runDate;
  const label=el('label','','Choose a run to map');label.htmlFor=select.id;const dateLabel=el('label','','Check service date · Eastern');dateLabel.htmlFor=date.id;

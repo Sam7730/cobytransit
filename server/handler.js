@@ -71,7 +71,8 @@ export default {async fetch(request,env={}){
   if(!Object.hasOwn(assets,pathname))return response('Not found',404,'text/plain; charset=utf-8');
   const asset=assets[pathname],body=asset.base64?Uint8Array.from(atob(asset.body),c=>c.charCodeAt(0)):asset.body;
   const extra=pathname==='/service-worker.js'?{'Service-Worker-Allowed':'/','Cache-Control':'no-cache'}:{};
-  if(pathname==='/driver.html')extra['Permissions-Policy']=SECURITY_HEADERS['Permissions-Policy'].replace('geolocation=()','geolocation=(self)');
+  // The device page shares GPS; the passenger page offers a one-shot "Show my location".
+  if(pathname==='/driver.html'||pathname==='/index.html')extra['Permissions-Policy']=SECURITY_HEADERS['Permissions-Policy'].replace('geolocation=()','geolocation=(self)');
   if(pathname.endsWith('.zip'))extra['Content-Disposition']='attachment; filename="cobytransit-source.zip"';
   return response(request.method==='HEAD'?null:body,200,asset.type,extra);
  }catch(error){console.error('CobyTransit request failure',stage,error?.name,String(error?.message||'').slice(0,200));return json({error:'Service unavailable; consult ridescpt.com or call 518-234-0952'},503);}
