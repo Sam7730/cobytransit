@@ -6,6 +6,12 @@ The project brings information from [Schoharie County Public Transit (SCPT)](htt
 
 **This is a community project, not an official SCPT or SUNY service.** Some agency sources disagree. The app identifies known conflicts; confirm uncertain trips with SCPT at **518-234-0952**. Live bus tracking is supported by the code but needs an authorized GPS feed before real buses can appear.
 
+## Planning for spring 2027
+
+SCPT lists **86 student dates for Route 2A** from January 19 through May 7 on its [SUNY calendar](https://ridescpt.com/index.php/suny-cobleskill), checked December 29, 2026. Select Route 2A or enter a spring date between two of its stops to see the list. These dates alone cannot confirm a departure, a cancellation, a fare or weekend Route 20 service.
+
+County trip times are available through December 31, 2026. For a later trip, check [SCPT routes](https://ridescpt.com/index.php/routes) or call [518-234-0952](tel:+15182340952). The source check will continue to flag expiring schedules until a replacement calendar has been reviewed.
+
 ## New rider and staff tools
 
 Choose a specific scheduled run to see numbered map stops and the full visit order, including repeated stops and boarding restrictions. Trip results have a **View this trip on the map** button with boarding and getting-off details. Saved stops appear on the home screen with their next scheduled departures. Times remain scheduled, not live predictions.
@@ -89,7 +95,7 @@ npm run dev
 
 Open **http://localhost:4173** in your browser. Keep the terminal running while using the site. Press **Ctrl+C** to stop the server.
 
-The first build prepares the downloadable source archive and packaged files. After editing browser files, refresh the page to see changes. Restart the server after changing server code; rebuild before publishing.
+The first build prepares the downloadable source archive and packaged files. When adding or renaming source files, update the public archive list in `scripts/source-files.json`. Keep credentials, local data and logs outside this list and the public `web/` directory. After editing browser files, refresh the page to see changes. Restart the server after changing server code; rebuild before publishing.
 
 If you prefer downloading a ZIP, use **Code → Download ZIP** on GitHub, extract it, and open the extracted folder in VS Code. Run `npm run build` and `npm run dev` from the folder containing `package.json`. A ZIP copy cannot use `git pull`.
 

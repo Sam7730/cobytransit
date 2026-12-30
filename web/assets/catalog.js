@@ -69,3 +69,22 @@ const reviewNotes={
  '23':'The written schedule and agency map have different location lists. Extra map pins are not confirmed timed stops. Confirm all pickups, midday arrangements and return travel.'
 };
 for(const route of routes)route.reviewNote=reviewNotes[route.id];
+
+// SCPT SUNY Cobleskill page checked 2026-12-29. Inclusive ranges for students.
+// These dates never activate trips or override general service and cancellations.
+export const studentCalendar = {
+  url: 'https://ridescpt.com/index.php/suny-cobleskill',
+  months: [
+    ['January', [[19,23],[25,30]]],
+    ['February', [[1,6],[8,13],[16,20],[22,27]]],
+    ['March', [[1,5],[15,20],[22,27],[29,31]]],
+    ['April', [[1,3],[5,10],[12,17],[19,24],[26,30]]],
+    ['May', [[1,1],[3,7]]]
+  ]
+};
+export function studentDay(date) {
+  if (!/^2027-0[1-5]-\d{2}$/.test(date) || date > '2027-05-07') return null;
+  const [, month, day] = date.split('-').map(Number);
+  if (day < 1 || day > new Date(Date.UTC(2027, month, 0)).getUTCDate()) return null;
+  return studentCalendar.months[month-1][1].some(([a,b]) => a <= day && day <= b);
+}

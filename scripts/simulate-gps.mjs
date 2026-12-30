@@ -11,17 +11,22 @@ import { readFile } from 'node:fs/promises';
 
 const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean)
   .map(part => part.trim().split(/\s+/)).map(([key, value]) => [key, value ?? true]));
+try { process.loadEnvFile('.env'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
 const base = new URL(args.base || `http://localhost:${process.env.PORT || 4173}`);
-const routeId = String(args.route || '2'), mph = Number(args.mph || 25), every = Math.max(6, Number(args.every || 6));
+const routeId = String(args.route || '2'), mph = Number(args.mph || 25), every = Number(args.every || 6);
 
-if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
+if (!Number.isFinite(mph) || mph <= 0 || mph > 100 || !Number.isFinite(every) || every < 6 || every > 3600) {
+  console.error('Choose a speed above 0 and up to 100 mph and an interval of 6–3600 seconds.');
+  process.exit(1);
+}
+if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password ||
+    !['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) {
   console.error('Refusing to send simulated GPS to a non-local server. Use http://localhost:<port>.');
   process.exit(1);
 }
-try { process.loadEnvFile('.env'); } catch { /* fall back to the current environment */ }
 const devices = JSON.parse(process.env.GPS_DEVICES_JSON || '{}');
 const vehicleId = String(args.vehicle || Object.keys(devices)[0] || '');
-const deviceToken = devices[vehicleId], dispatchToken = process.env.DISPATCH_TOKEN;
+const deviceToken = Object.hasOwn(devices, vehicleId) && devices[vehicleId], dispatchToken = process.env.DISPATCH_TOKEN;
 if (!deviceToken || !dispatchToken) {
   console.error('Missing test keys. Add GPS_DEVICES_JSON and DISPATCH_TOKEN to .env, then start the server with: npm start');
   process.exit(1);
@@ -46,7 +51,7 @@ const positionAt = distance => {
 };
 
 async function call(path, token, body) {
-  const response = await fetch(new URL(path, base), { method: body ? 'POST' : 'GET',
+  const response = await fetch(new URL(path, base), { redirect: 'error', signal: AbortSignal.timeout(5000), method: body ? 'POST' : 'GET',
     headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined });
   const value = await response.json().catch(() => ({}));

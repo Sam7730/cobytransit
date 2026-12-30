@@ -368,3 +368,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .neighbour-row { grid-template-columns:auto minmax(0,1fr); }
  .neighbour-row .route-badge { grid-row:span 2 }
 }
+
+/* Give the travel date and the agency contacts room on narrow phones. */
+.planner-card, .planner-card .form-pair > div, .plan-results { min-width:0 }
+.planner-card .form-pair { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:8px }
+.date-help { margin:0 0 16px; font-size:13px; line-height:1.5; color:var(--muted) }
+.date-help[data-missing=true] { color:#794718; font-weight:600 }
+.coverage-card { border:1px solid #d1dfd3; border-top:4px solid var(--green); border-radius:12px; background:white; padding:clamp(16px,3vw,28px); line-height:1.55 }
+.coverage-card h2 { font-size:clamp(21px,3vw,28px); line-height:1.2; margin:10px 0 }
+.coverage-card p, .student-dates { font-size:14px; line-height:1.55 }
+.coverage-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px }
+.student-dates { margin:14px 0; background:var(--mint); border-radius:8px; padding:0 14px }
+.student-dates summary { font-weight:650; padding:12px 0; cursor:pointer }
+.student-dates dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px 14px; margin:0 }
+.student-dates dt { font-weight:650 }
+.student-dates dd { margin:0; font-variant-numeric:tabular-nums }
+.student-dates a { display:inline-flex; align-items:center; min-height:44px; text-decoration:underline }
+.student-dates p { margin:8px 0 }
+@media (max-width:800px) {
+  .planner-card input, .planner-card select, .run-explorer input, .run-explorer select { min-width:0; font-size:16px }
+  .planner-card .swap, .freshness-banner button, .planner-card .return-option label { min-height:44px; display:flex; align-items:center; font-size:14px }
+  .planner-card .return-option { margin:4px 0 }
+  .planner-card .form-pair { margin-top:12px }
+  .planner-card label, .planner-card .small, .freshness-banner { font-size:13px }
+  .coverage-actions > a { width:100% }
+  .plan-results { scroll-margin-top:16px }
+}
+@media (max-width:440px) {
+  .planner-card .form-pair { grid-template-columns:1fr }
+}

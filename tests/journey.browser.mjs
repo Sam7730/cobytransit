@@ -42,6 +42,20 @@ try{
  assert.match(await page.locator('.transfer-card').first().textContent(),/change at/);await page.getByRole('button',{name:'Map first bus',exact:true}).first().click();await page.waitForSelector('.journey-summary');
  await page.goto(base+'/#plan');await page.waitForSelector('#from option',{state:'attached'});await selectLocalTrip();await page.locator('#travel-date').fill('2026-11-10');await page.locator('#travel-time').fill('23:59');await page.locator('#planner button[type=submit]').click();
  assert.ok(await page.getByRole('button',{name:'Try the next service date: 2026-11-12',exact:true}).isVisible());
+ // An uncovered student date gives useful contacts, never a fictional journey.
+ await page.setViewportSize({width:360,height:780});
+ await page.locator('#travel-date').fill('2027-01-19');
+ assert.equal(await page.locator('#date-help').getAttribute('data-missing'),'true');
+ await page.locator('#planner button[type=submit]').click();
+ assert.equal(await page.locator('#plan-results .result-card').count(),0);
+ assert.match(await page.locator('#plan-results .student-dates').textContent(),/appears on SCPT/);
+ assert.equal(await page.locator('.coverage-actions a').last().getAttribute('href'),'tel:+15182340952');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.locator('#travel-date').fill('2027-03-10');
+ assert.equal(await page.locator('.coverage-card').count(),0);
+ await page.locator('#planner button[type=submit]').click();
+ assert.match(await page.locator('#plan-results .student-dates').textContent(),/absent from SCPT/);
+ await page.setViewportSize({width:390,height:844});
  const staff=await context.newPage();staff.on('pageerror',e=>errors.push(e.message));await staff.goto(base+'/staff');await staff.locator('#staff-token').fill(token);await staff.locator('#staff-login button').click();await staff.waitForSelector('#staff-panel:not([hidden])');
  await staff.locator('#alert-title').fill('Test cancellation <img src=x onerror=alert(1)>');await staff.locator('#alert-body').fill('Fixture only: both local routes cancelled for this test.');await staff.locator('#alert-type').selectOption('cancellation');for(const id of ['2','2A'])await staff.locator(`#alert-routes input[value="${id}"]`).check();await staff.locator('#alert-start').fill('2026-11-17');await staff.locator('#alert-end').fill('2026-11-17');await staff.locator('#preview-alert').click();assert.equal(await staff.locator('#alert-preview img').count(),0);await staff.locator('#confirm-alert').check();await staff.locator('#alert-editor button[type=submit]').click();await staff.waitForFunction(()=>document.getElementById('staff-message').textContent.startsWith('Published.'));
  assert.equal(await staff.evaluate(()=>JSON.stringify(localStorage).includes('browser-test-only')),false);assert.equal(await staff.locator('#staff-token').inputValue(),'');

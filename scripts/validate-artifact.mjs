@@ -28,6 +28,8 @@ for (const [asset, type] of [
   ['/assets/vendor/leaflet.js', 'text/javascript'],
   ['/assets/vendor/leaflet.css', 'text/css'],
   ['/assets/vendor/images/marker-icon.png', 'image/png'],
+  ['/assets/catalog.js', 'text/javascript'],
+  ['/assets/engine.js', 'text/javascript'],
   ['/assets/live-data.js', 'text/javascript'],
   ['/assets/alerts.js', 'text/javascript'],
   ['/assets/staff.js', 'text/javascript'],

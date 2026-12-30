@@ -247,3 +247,24 @@ export function parseRouteFilter(value, routeIds) {
   const wanted = new Set(value.split(',').map(s => s.trim()));
   return routeIds.filter(id => wanted.has(id));
 }
+
+// Presence of a timetable is distinct from a bus operating on the chosen day.
+// A positive GTFS exception can supply an isolated day beyond the base range.
+export function hasCalendar(data, date, service = null) {
+  if (!validDate(date) || date > data.meta.validUntil) return false;
+  const key = date.replaceAll('-', '');
+  return Object.entries(data.calendar).some(([id, c]) =>
+    (!service || service === id) && key >= c.start && key <= c.end
+  ) || data.exceptions.some(e => e.exception_type === '1' &&
+    e.date === key && (!service || e.service_id === service));
+}
+
+export function departureGap(data, date) {
+  if (!hasCalendar(data, date)) return 'Departure times are unavailable for this date. Check with SCPT.';
+  for (let day = 1; day < 7; day++) {
+    if (!hasCalendar(data, shiftDate(date, day))) {
+      return 'No more departures found in the available dates. The next seven days are only partly covered.';
+    }
+  }
+  return 'No standard departures found in the next seven days. Check with SCPT.';
+}
