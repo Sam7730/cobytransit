@@ -32,7 +32,11 @@ await page.getByRole('button',{name:'Route 2: Cobleskill local',exact:true}).cli
 await page.locator('.route-stops summary').click();await page.locator('.route-stop-list button').first().click();
 assert.equal(await page.locator('#departure-board').isVisible(),true);
 await page.getByRole('button',{name:'Share this stop →',exact:true}).click();const shareUrl=await page.locator('#share-url').inputValue();assert.ok(new URL(shareUrl).searchParams.get('stop'));await page.locator('#close-share').click();
-const stopTitle=await page.locator('#detail h2').textContent();await page.goto(shareUrl);await page.waitForSelector('#departure-board');assert.equal(await page.locator('#detail h2').textContent(),stopTitle);
+const stopTitle=await page.locator('#detail h2').textContent();
+// The address bar already holds this exact URL. Open from another document
+// so Chromium loads the share link instead of keeping the sender's scroll.
+await page.goto('about:blank');
+await page.goto(shareUrl);await page.waitForSelector('#departure-board');assert.equal(await page.locator('#detail h2').textContent(),stopTitle);
 assert.equal(await page.locator('#map-container').getAttribute('data-zoom'),'16');
 assert.ok(await page.locator('#explorer').evaluate(el=>Math.abs(el.getBoundingClientRect().top)<2));
 await page.locator('#county-view').click();await page.waitForFunction(()=>!document.getElementById('show-county').disabled);assert.equal(await page.locator('[aria-label^="Agency map area:"]').count(),10);assert.equal(await page.locator('[aria-label^="Agency map location:"]').count(),12);
@@ -153,7 +157,10 @@ await phone.goto(new URL('/tracker.html?stop=364286#explore',base).href);
 await phone.waitForSelector('#departure-board');
 assert.match(await phone.locator('#detail h2').textContent(),/Knapp Circle/);
 assert.equal(await zoom(phone),16);
-assert.ok(await phone.locator('#explorer').evaluate(el=>Math.abs(el.getBoundingClientRect().top)<2));
+for(const selector of ['#map-gestures','#detail h2']){
+ const rect=await phone.locator(selector).boundingBox();
+ assert.ok(rect.y>=0&&rect.y+rect.height<=844,selector+' should be in view on arrival');
+}
 await phone.close();
 console.log('PASS: wheel scrolling, sticky zoom controls, modifier zoom, full screen, one-finger scroll and pinch zoom.');
 assert.deepEqual(errors,[]);console.log('PASS: all 23 timetables, uncertainty/coordinate notes, mobile layout and live-data failure paths.');await browser.close();
