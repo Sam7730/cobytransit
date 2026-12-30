@@ -10,17 +10,15 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  // before overwriting the old map-only start page.
  if(keys.includes(CACHE)){
   const cache=await caches.open(CACHE);
-  if(!await cache.match('/assets/valley.css')){
-   try{
+  try{
     const staged=[];
-    for(const path of ['/assets/home.js','/assets/home.css','/assets/valley.webp','/assets/village.webp','/assets/valley.css','/assets/app.js','/tracker.html','/index.html','/']){
+    for(const path of ['/assets/home.js','/assets/home.css','/assets/valley.webp','/assets/village.webp','/assets/valley.css','/assets/style.css','/assets/map.js','/assets/app.js','/tracker.html','/index.html','/']){
      const response=await fetch(path,{cache:'no-store',credentials:'same-origin'});
      if(!await appResponse(response))throw Error('Incomplete offline update');
      staged.push([path,response]);
     }
     for(const [path,response] of staged)await cache.put(path,response);
    }catch{ /* A later online visit can still fill the cache. */ }
-  }
  }
  await self.clients.claim();
 })()));

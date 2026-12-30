@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#123f33"><title>CobyTransit — Schoharie County bus map</title>
-<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/vendor/leaflet.css"><link rel="stylesheet" href="./assets/style.css?v=2.3.0"><script type="module" src="./assets/app.js?v=valley1"></script>
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/vendor/leaflet.css"><link rel="stylesheet" href="./assets/style.css?v=2.3.0"><script type="module" src="./assets/app.js?v=valley2"></script>
 <link rel="stylesheet" href="/assets/valley.css">
-</head><body>
+</head><body class="valley">
 <a class="skip" href="#workspace">Skip to transit explorer</a>
 <svg class="symbols" aria-hidden="true"><defs>
 <symbol id="bus" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="16" rx="3"/><path d="M5 11h14M8 3v8m8-8v8M8 19v2m8-2v2"/><path d="M8 15h1m6 0h1"/></symbol>
@@ -26,21 +26,28 @@
 
 <header class="header">
 <a href="./" class="brand" aria-label="CobyTransit home"><span class="brand-icon"><svg><use href="#bus"/></svg></span><span>Coby<span class="brand-light">Transit</span><small>SCHOHARIE COUNTY, NEW YORK</small></span></a>
-<button type="button" id="view-menu" aria-expanded="false" aria-controls="view-tabs" hidden>Menu</button>
+<button type="button" id="view-menu" aria-expanded="false" aria-controls="view-tabs">Menu</button>
 <nav id="view-tabs" aria-label="Main navigation"><button class="nav-button active" data-view="explore"><svg><use href="#map"/></svg>Explore</button><button class="nav-button" data-view="plan">Plan a trip</button><button class="nav-button" data-view="notices">Notices <span class="count">3</span></button><button class="nav-button" data-view="about">Rider guide</button></nav>
 <a class="dispatch-link" href="tel:+15182340952"><span>SCPT dispatch</span><b>518-234-0952 <span aria-hidden="true">→</span></b></a>
 </header>
 <main id="workspace" tabindex="-1">
 <noscript>Visit <a href="https://ridescpt.com/">RideSCPT</a> for official schedules or call 518-234-0952. The interactive map requires JavaScript.</noscript>
-<section id="explore-heading" class="explore-heading" aria-labelledby="explore-title">
-<h1 id="explore-title">Schoharie County <em>bus map</em></h1>
-<div class="hero-tools">
- <button class="text-button" id="browse-county">County services <span aria-hidden="true">↓</span></button>
- <button class="primary" data-view="plan">Plan my trip <svg><use href="#arrow"/></svg></button>
-</div>
+<section id="explore-heading" class="valley-hero" aria-labelledby="explore-title">
+  <div class="valley-intro">
+    <h1 id="explore-title">Explore the Valley</h1>
+    <p>Find bus routes, stops and departures across Schoharie County.</p>
+  </div>
+  <button type="button" id="view-bus-map" class="valley-action">View bus map <span aria-hidden="true">↓</span></button>
+  <div class="explore-links">
+    <button type="button" id="browse-routes">Routes &amp; stops <span aria-hidden="true">↓</span></button>
+    <button type="button" id="browse-county" data-jump="county-guide">County services <span aria-hidden="true">↓</span></button>
+  </div>
 </section>
+<div id="map-updates" class="updates">
 <div id="freshness-banner" class="freshness-banner" role="status"><svg aria-hidden="true"><use href="#info"/></svg><span id="freshness-text">Checking schedule freshness…</span><button data-view="notices">Check notices <span aria-hidden="true">→</span></button></div>
-<p id="service-alert-status" class="alert-status" role="status">Checking current service notices…</p><section id="saved-home" class="saved-home" aria-labelledby="saved-title" hidden><h2 id="saved-title">Your stops, ready to go.</h2><p>Upcoming scheduled departures · Eastern Time · saved on this device</p><div id="saved-home-list" class="saved-home-list"></div></section>
+<p id="service-alert-status" class="alert-status" role="status">Checking current service notices…</p>
+</div>
+<section id="saved-home" class="saved-home" aria-labelledby="saved-title" hidden><h2 id="saved-title">Your stops, ready to go.</h2><p>Upcoming scheduled departures · Eastern Time · saved on this device</p><div id="saved-home-list" class="saved-home-list"></div></section>
 <div id="explorer" class="explorer">
 <div class="mobile-explorer-switch" role="group" aria-label="Mobile explorer view"><button type="button" id="show-map" aria-pressed="true">Map</button><button type="button" id="show-list" aria-pressed="false">Route & stop list</button></div>
 <aside class="sidebar" aria-label="Transit services">
@@ -76,8 +83,13 @@
    <button id="locate-me" aria-label="Show my location" aria-pressed="false" title="Show my location (stays on this device)"><svg aria-hidden="true"><use href="#locate"/></svg></button>
   </div>
  </div>
+ <div class="gesture-rail">
+  <button type="button" id="map-gestures" aria-pressed="false" aria-controls="map-container">
+   <span class="mouse-hint">Enable scroll zoom</span><span class="touch-hint">Enable one-finger pan</span><span class="exit-hint">Done · scroll page</span>
+  </button>
+ </div>
  <div id="map-container" class="map-container" role="region" aria-label="Interactive SCPT map. Arrow keys pan. Plus and minus zoom." aria-describedby="gesture-help"></div>
- <div id="gesture-help" class="gesture-help"><span>Ctrl or ⌘ + scroll to zoom</span><span>Use two fingers to move or zoom</span><span>Scroll or pinch to zoom</span></div>
+ <span id="gesture-help" class="sr-trip">Use Ctrl or Command and scroll to zoom, or use two fingers. Enable map gestures for plain scrolling and one-finger dragging. Press Escape or Done to scroll the page again.</span>
  <div id="map-empty" class="map-empty" hidden></div>
 <div class="map-legend"><b id="map-place">Schoharie County</b><span class="legend-line"></span> SCPT routes <span class="legend-stop"></span> Bus stop <span class="legend-reserved"></span> Reserve ahead <span class="legend-boundary"></span> County <span class="north">↑ N</span></div>
 
@@ -85,7 +97,7 @@
 
 </div><div class="detail-sheet" id="detail-sheet"><button type="button" class="sheet-toggle" id="sheet-toggle" aria-controls="detail" aria-expanded="false">Show more details</button><div id="detail" class="detail-card"></div></div></section>
 </div>
-<section id="county-guide" class="county-guide" aria-labelledby="county-title">
+<section id="county-guide" tabindex="-1" class="county-guide" aria-labelledby="county-title">
 <div class="county-heading"><p class="eyebrow">BEYOND THE FIXED ROUTES</p><h2 id="county-title">A connection for more of the county.</h2><p>SCPT serves county residents through local routes, regional connections and reserved rides. Pickups depend on the service and day; confirm your address with dispatch.</p><a class="secondary inline" href="tel:+15182340952">Arrange a ride · 518-234-0952 →</a></div>
 <div class="coverage-cards"><article class="coverage-card"><span class="service-type">ROUTE 5 · RESERVATION REQUIRED</span><h3>Tuesday pickups</h3><p>Conesville, Gilboa, Blenheim, Fulton, Sharon, Seward and Carlisle.</p><h3>Thursday pickups</h3><p>Jefferson, Summit, Richmondville and Fulton.</p><button class="schedule-link" data-route="5">See booking details →</button></article><article class="coverage-card"><span class="service-type">REGIONAL CONNECTIONS</span><h3>Go a little further.</h3><button class="coverage-link" data-route="20"><span><b>Albany & the Capital Region</b><small>Route 20 · Reservations</small></span>→</button><button class="coverage-link" data-route="22"><span><b>Albany commuter</b><small>Route 22 · Weekdays</small></span>→</button><button class="coverage-link" data-route="23"><span><b>Cooperstown & Bassett</b><small>Route 23 · Reservations</small></span>→</button></article></div>
 <p class="county-footnote">The county boundary shows geography, not guaranteed pickup coverage. For Broome, Esperance, Wright or another location not listed above, ask dispatch which service can accommodate your trip. <a href="https://ridescpt.com/index.php/routes" target="_blank" rel="noopener noreferrer">Official service directory →</a></p>

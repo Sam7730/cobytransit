@@ -51,7 +51,11 @@ try{
  await page.setViewportSize({width:1440,height:1000});
  await page.locator('header .brand').click();
  await page.getByRole('link',{name:'Bus map'}).click();
- await page.waitForSelector('.route-card');assert.equal(await page.locator('body.valley').count(),0);assert.equal(await page.locator('footer a[download],footer a[href*=github],footer a[href="/staff"]').count(),0);assert.equal((await page.request.get(base+'/privacy.html')).status(),200);
+ await page.waitForSelector('.route-card');assert.equal(await page.locator('body.valley').count(),1);assert.equal(await page.locator('footer a[download],footer a[href*=github],footer a[href="/staff"]').count(),0);assert.equal((await page.request.get(base+'/privacy.html')).status(),200);
+ await page.locator('#browse-county').click();
+ assert.ok(await page.locator('#county-guide').evaluate(el=>el.getBoundingClientRect().top<innerHeight));
+ await page.locator('#browse-routes').click();
+ assert.equal(await page.locator('#search').evaluate(el=>el===document.activeElement),true);
  for(const trip of data.trips){
   await page.locator(`.route-card[aria-label^="Route ${trip.route}:"]`).click();await page.locator('#map-run-select').selectOption(trip.id);
   assert.equal(await page.locator('.run-itinerary li').count(),trip.calls.length,trip.id);

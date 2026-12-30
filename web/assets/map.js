@@ -45,6 +45,24 @@ export class TransitMap {
  setupMapControls(){
   const map=this.map, surface=map.getContainer(), area=document.querySelector('.map-area');
   const full=()=>document.fullscreenElement===area;
+  const gestures=$('map-gestures');
+  const interactive=()=>full()||area.classList.contains('direct-gestures');
+  this.setGestures=enabled=>{
+   area.classList.toggle('direct-gestures',enabled);
+   gestures.setAttribute('aria-pressed',String(enabled));
+   if(!interactive())map.scrollWheelZoom.disable();
+   if(interactive()||!matchMedia('(pointer: coarse)').matches)map.dragging.enable();
+   else map.dragging.disable();
+  };
+  gestures.onclick=()=>this.setGestures(!interactive());
+  const releaseOutside=event=>{
+   if(!area.contains(event.target)&&area.classList.contains('direct-gestures'))this.setGestures(false);
+  };
+  document.addEventListener('pointerdown',releaseOutside);
+  document.addEventListener('focusin',releaseOutside);
+  document.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&area.classList.contains('direct-gestures'))this.setGestures(false);
+  });
   // Leave space for the phone's stop details while the zoom rail is sticky.
   new ResizeObserver(([entry])=>{
    area.style.setProperty('--sheet-offset',(entry.target.offsetHeight+36)+'px');
@@ -52,13 +70,13 @@ export class TransitMap {
   // Enable Leaflet's own cursor-centred wheel handler only for intentional zoom.
   // Capture runs before Leaflet's bubble listener, including on the first tick.
   surface.addEventListener('wheel',event=>{
-   if(full()||event.ctrlKey||event.metaKey)map.scrollWheelZoom.enable();
+   if(interactive()||event.ctrlKey||event.metaKey)map.scrollWheelZoom.enable();
    else map.scrollWheelZoom.disable();
   },{capture:true,passive:true});
 
   // Keep touch scrolling on hybrid laptops without sacrificing mouse dragging.
   surface.addEventListener('pointerdown',event=>{
-   if(event.pointerType==='touch'&&!full())map.dragging.disable();
+   if(event.pointerType==='touch'&&!interactive())map.dragging.disable();
    else map.dragging.enable();
   },{capture:true,passive:true});
 
@@ -93,8 +111,7 @@ export class TransitMap {
   };
   document.addEventListener('fullscreenchange',()=>{
    $('fullscreen-map').setAttribute('aria-pressed',String(full()));
-   if(full()||!matchMedia('(pointer: coarse)').matches)map.dragging.enable();
-   else map.dragging.disable();
+   this.setGestures(false);
    map.invalidateSize();
   });
  }

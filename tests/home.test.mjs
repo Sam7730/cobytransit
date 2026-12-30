@@ -55,7 +55,7 @@ test('old bookmarks retain route, run, stop, date and view on the same origin', 
   }
 });
 
-test('all non-map screens ship the Ride the Valley theme with working section targets', () => {
+test('all screens ship the Ride the Valley theme with working section targets', () => {
   for (const name of ['tracker','privacy','driver','operations','staff']) {
     const source = assets['/'+name+'.html'].body;
     assert.match(source,/href="\/assets\/valley.css"/);
@@ -65,6 +65,8 @@ test('all non-map screens ship the Ride the Valley theme with working section ta
     for(const [,target] of source.matchAll(/data-jump="([^"]+)"/g))
       assert.ok(ids.includes(target),target);
   }
-  assert.equal((tracker.match(/class="valley-hero"/g)||[]).length,3);
-  assert.doesNotMatch(assets['/assets/valley.css'].body,/\.leaflet-|#map-container/);
+  assert.equal((tracker.match(/class="valley-hero"/g)||[]).length,4);
+  assert.match(tracker,/<body class="valley">/);
+  assert.match(tracker,/id="explore-heading" class="valley-hero"/);
+  assert.match(tracker,/id="view-bus-map" class="valley-action"/);
 });
