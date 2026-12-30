@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-11-17T00:28:37.002157-05:00",
+  "recordedAt": "2026-12-25T18:06:00.629548-05:00",
   "purpose": "Content-change monitoring only; not a new timetable or map audit.",
   "sources": [
     {
@@ -79,6 +79,36 @@
       "url": "https://ridescpt.com/index.php/homepage/fares",
       "kind": "page",
       "sha256": "31646df5b7b59e2d48ec03a71579fb6a76214f6636ce8129b2900d02089ff22e"
+    },
+    {
+      "name": "home",
+      "url": "https://ridescpt.com/index.php/",
+      "kind": "page",
+      "sha256": "ddeda5209e1cffd491151e2d9386b927e9612761a9a1384d081c1f492d6fd5ce"
+    },
+    {
+      "name": "routes/route-20-weekends",
+      "url": "https://ridescpt.com/index.php/routes/route-20-weekends",
+      "kind": "page",
+      "sha256": "7c9844756e4cc2594e0707ecea5ecbaf9eda3ae95fe375fe6498110367687155"
+    },
+    {
+      "name": "routes/youth-schedule",
+      "url": "https://ridescpt.com/index.php/routes/youth-schedule",
+      "kind": "page",
+      "sha256": "7c9dd5a369ea43b903b47dececdef8dbd99d2950f19500ac4912a10a9622b8d7"
+    },
+    {
+      "name": "nemt",
+      "url": "https://ridescpt.com/index.php/nemt",
+      "kind": "page",
+      "sha256": "28a7e915fa48c7b4ed62e9b3424df0ac3fdaea1a176d78fefc8131a78cb92680"
+    },
+    {
+      "name": "mobility-management",
+      "url": "https://ridescpt.com/index.php/mobility-management",
+      "kind": "page",
+      "sha256": "27bea09a16f188ff87b0bf0d42a7f1fb33e6360dcec032872c7548bee45eb21d"
     },
     {
       "name": "map-1",

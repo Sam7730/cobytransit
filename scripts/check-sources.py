@@ -7,7 +7,10 @@ from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PAGES = ['routes', 'routes/route-1', 'routes/route-2', 'routes/route-2a-service',
          'routes/route-3', 'routes/route-5', 'routes/route-20', 'routes/route-22',
-         'routes/route-23', 'suny-cobleskill', 'announcements', 'policies', 'homepage/fares']
+         'routes/route-23', 'suny-cobleskill', 'announcements', 'policies', 'homepage/fares',
+         # Added Dec 25, 2026: home-page notices and office hours, weekend Route 20,
+         # youth pass, Medicaid and travel-training pages.
+         '', 'routes/route-20-weekends', 'routes/youth-schedule', 'nemt', 'mobility-management']
 MAPS = {'1':'1hXKWTgbaVch5nKjGLzfzTd17djE', '2':'1J26Rb6udIrleOTfoTkgYhj9sCiw',
         '3':'1lsJabyrC_0PLf-qGCCC1KGotnqw', '5':'1amvoepvN9wrTVJNIEpfsTsJ55vE',
         '20':'1a6ZlV9I-rfQk3_Ys7fkZae-pCnk', '22':'1007eLI6__sB1eM9SwntaZsLg_Ko',
@@ -58,7 +61,7 @@ def main():
     data=json.loads((ROOT/'web/assets/transit.json').read_text()); baseline_path=ROOT/'data/source-monitor.json'
     baseline=json.loads(baseline_path.read_text()) if baseline_path.exists() else {'sources':[]}
     old={s['name']:s['sha256'] for s in baseline['sources']}
-    items=[(p,'https://ridescpt.com/index.php/'+p,'page') for p in PAGES]+[(f'map-{route}',f'https://www.google.com/maps/d/kml?mid={mid}&forcekml=1','map') for route,mid in MAPS.items()]+[('GTFS',data['meta']['feedUrl'],'feed')]
+    items=[(p or 'home','https://ridescpt.com/index.php/'+p,'page') for p in PAGES]+[(f'map-{route}',f'https://www.google.com/maps/d/kml?mid={mid}&forcekml=1','map') for route,mid in MAPS.items()]+[('GTFS',data['meta']['feedUrl'],'feed')]
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool: results=list(pool.map(read_source,items))
     now=datetime.now(ZoneInfo('America/New_York')); days=(date.fromisoformat(data['meta']['validUntil'])-now.date()).days
     for result in results:
