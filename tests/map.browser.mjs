@@ -14,7 +14,7 @@ await page.route('**/api/vehicles',async r=>{
 await page.route('**/api/traffic',r=>r.fulfill({json:{configured:true,connected:true,status:'available',message:'Test fixture only',checkedAt:new Date().toISOString(),incidents:[{id:'fixture',description:'Roadworks test',category:9,points:[[42.679,-74.48],[42.681,-74.482]],from:'A',to:'B',delay:120}]}}));
 await page.route('**/api/traffic/tiles/**',r=>r.fulfill({status:502,body:'fixture failure'}));
 await page.goto(process.env.BASE_URL||'http://localhost:4173');await page.waitForSelector('.live-bus-marker');
-assert.equal(await page.locator('#gps-badge').textContent(),'1 live buses');
+assert.equal(await page.locator('#gps-badge').textContent(),'1 live bus');
 await page.locator('.live-bus-marker').click();assert.ok((await page.locator('.leaflet-popup-content').textContent()).includes('<img src=x onerror=alert(1)>'));assert.equal(await page.locator('.leaflet-popup-content img').count(),0);
 await page.locator('.leaflet-popup-close-button').click();
 assert.equal(await page.locator('[aria-label^="View stop:"]').count(),47);
@@ -61,4 +61,69 @@ assert.equal((await page.request.get(new URL('/ROUTE_AUDIT.md',page.url()).href)
 await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
 await page.locator('#show-list').click();await page.getByRole('button',{name:'Route 5: County demand response',exact:true}).click();assert.equal(await page.locator('#map-empty').isVisible(),true);assert.match(await page.locator('#detail').textContent(),/Gilboa/);assert.equal(await page.locator('[aria-label^="Agency map area:"]').count(),10);
 await page.keyboard.press('/');assert.equal(await page.locator('#search').evaluate(e=>e===document.activeElement),true);await page.locator('#search').fill('Gilboa');assert.equal(await page.locator('.route-card').count(),1);
+// Test native scrolling separately from the timetable flow. Keep a real map under the pointer.
+const base=process.env.BASE_URL||'http://localhost:4173';
+async function mapPage(options){
+ const tab=await browser.newPage({...options,reducedMotion:'reduce'});
+ tab.on('pageerror',error=>errors.push(error.message));
+ await tab.route('https://tile.openstreetmap.org/**',r=>r.abort());
+ await tab.goto(base);
+ await tab.waitForSelector('#map-container[data-zoom]');
+ await tab.locator('#local-view').click();
+ await tab.waitForSelector('#map-container[data-zoom="14"]');
+ await tab.locator('.map-toolbar').evaluate(el=>el.scrollIntoView({block:'start'}));
+ return tab;
+}
+const zoom=tab=>tab.locator('#map-container').getAttribute('data-zoom').then(Number);
+const desktop=await mapPage({viewport:{width:1280,height:760}});
+const box=await desktop.locator('#map-container').boundingBox();
+await desktop.mouse.move(box.x+box.width/2,box.y+220);
+const start=await desktop.evaluate(()=>scrollY);
+await desktop.mouse.wheel(0,180);
+await desktop.waitForFunction(y=>scrollY>y+120,start,{timeout:4000});
+assert.equal(await zoom(desktop),14);
+const controls=await desktop.locator('#zoom-in').boundingBox();
+assert.ok(controls.y>=0 && controls.y<80 && controls.width>=44);
+await desktop.locator('#zoom-in').click();
+assert.equal(await zoom(desktop),15);
+await desktop.locator('#zoom-out').click();
+assert.equal(await zoom(desktop),14);
+const wheel=(tab,modifier)=>tab.locator('#map-container').evaluate((el,modifier)=>{
+ const r=el.getBoundingClientRect();
+ return el.dispatchEvent(new WheelEvent('wheel',{deltaY:-90,clientX:r.x+r.width/2,
+  clientY:r.y+r.height/2,bubbles:true,cancelable:true,...modifier}));
+},modifier);
+for(const key of ['ctrlKey','metaKey']){
+ const level=await zoom(desktop);
+ assert.equal(await wheel(desktop,{[key]:true}),false);
+ await desktop.waitForFunction(z=>Number(document.querySelector('#map-container').dataset.zoom)>z,level,{timeout:3500});
+ assert.equal(await wheel(desktop,{}),true);
+}
+await desktop.locator('#fullscreen-map').click();
+await desktop.waitForSelector('#fullscreen-map[aria-pressed=true]',{timeout:4000});
+assert.equal(await wheel(desktop,{}),false);
+await desktop.locator('#fullscreen-map').click();
+await desktop.waitForSelector('#fullscreen-map[aria-pressed=false]');
+assert.equal(await wheel(desktop,{}),true);
+await desktop.close();
+
+const phone=await mapPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+const input=await phone.context().newCDPSession(phone);
+const touch=(type,touchPoints)=>input.send('Input.dispatchTouchEvent',{type,touchPoints});
+const y0=await phone.evaluate(()=>scrollY);
+await touch('touchStart',[{x:151,y:350}]);
+for(let y=338;y>=242;y-=12)await touch('touchMove',[{x:151,y}]);
+await touch('touchEnd',[]);
+await phone.waitForFunction(y=>scrollY>y+25,y0,{timeout:3500});
+assert.equal(await zoom(phone),14);
+await phone.locator('#local-view').click();
+await phone.locator('.map-toolbar').evaluate(el=>el.scrollIntoView({block:'start'}));
+const pair=d=>[{x:175-d,y:230,id:0},{x:175+d,y:230,id:1}];
+await touch('touchStart',pair(28));
+for(let d=36;d<=96;d+=10)await touch('touchMove',pair(d));
+await touch('touchEnd',[]);
+await phone.waitForFunction(()=>Number(document.querySelector('#map-container').dataset.zoom)>14,null,{timeout:4000});
+assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+await phone.close();
+console.log('PASS: wheel scrolling, sticky zoom controls, modifier zoom, full screen, one-finger scroll and pinch zoom.');
 assert.deepEqual(errors,[]);console.log('PASS: all 23 timetables, uncertainty/coordinate notes, mobile layout and live-data failure paths.');await browser.close();
