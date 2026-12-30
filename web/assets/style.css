@@ -374,9 +374,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .planner-card .form-pair { grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:8px }
 .date-help { margin:0 0 16px; font-size:13px; line-height:1.5; color:var(--muted) }
 .date-help[data-missing=true] { color:#794718; font-weight:600 }
-.coverage-card { border:1px solid #d1dfd3; border-top:4px solid var(--green); border-radius:12px; background:white; padding:clamp(16px,3vw,28px); line-height:1.55 }
-.coverage-card h2 { font-size:clamp(21px,3vw,28px); line-height:1.2; margin:10px 0 }
-.coverage-card p, .student-dates { font-size:14px; line-height:1.55 }
+.calendar-gap { border:1px solid #d1dfd3; border-top:4px solid var(--green); border-radius:12px; background:white; padding:clamp(16px,3vw,28px); line-height:1.55 }
+.calendar-gap h2 { font-size:clamp(21px,3vw,28px); line-height:1.2; margin:10px 0 }
+.calendar-gap p, .student-dates { font-size:14px; line-height:1.55 }
 .coverage-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px }
 .student-dates { margin:14px 0; background:var(--mint); border-radius:8px; padding:0 14px }
 .student-dates summary { font-weight:650; padding:12px 0; cursor:pointer }

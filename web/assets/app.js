@@ -138,7 +138,7 @@ function studentDates(date) {
  return box;
 }
 function showCalendarGap(body,date,from,to) {
- const card=el('section','coverage-card'), actions=el('div','coverage-actions');
+ const card=el('section','calendar-gap'), actions=el('div','coverage-actions');
  card.append(el('span','eyebrow',readableDate(date)),el('h2','','Trip times unavailable'),
   el('p','',data.stops[from].name+' → '+data.stops[to].name),
   el('p','','The county timetable covers dates through '+readableDate(data.meta.validUntil)+'. SCPT can confirm whether buses run on your date.'));

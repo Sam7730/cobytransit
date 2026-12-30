@@ -93,7 +93,7 @@ npm run build
 npm run dev
 ```
 
-Open **http://localhost:4173** in your browser. Keep the terminal running while using the site. Press **Ctrl+C** to stop the server.
+Open **http://127.0.0.1:4173** in your browser. If port 4173 is busy, run `npm run dev -- --port 4174` and open **http://127.0.0.1:4174**. The development server defaults to local access. Keep the terminal running while using the site. Press **Ctrl+C** to stop the server.
 
 The first build prepares the downloadable source archive and packaged files. When adding or renaming source files, update the public archive list in `scripts/source-files.json`. Keep credentials, local data and logs outside this list and the public `web/` directory. After editing browser files, refresh the page to see changes. Restart the server after changing server code; rebuild before publishing.
 

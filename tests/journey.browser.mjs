@@ -52,7 +52,7 @@ try{
  assert.equal(await page.locator('.coverage-actions a').last().getAttribute('href'),'tel:+15182340952');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.locator('#travel-date').fill('2027-03-10');
- assert.equal(await page.locator('.coverage-card').count(),0);
+ assert.equal(await page.locator('.calendar-gap').count(),0);
  await page.locator('#planner button[type=submit]').click();
  assert.match(await page.locator('#plan-results .student-dates').textContent(),/absent from SCPT/);
  await page.setViewportSize({width:390,height:844});
