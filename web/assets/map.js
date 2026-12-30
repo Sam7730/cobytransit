@@ -45,6 +45,24 @@ export class TransitMap {
  setupMapControls(){
   const map=this.map, surface=map.getContainer(), area=document.querySelector('.map-area');
   const full=()=>document.fullscreenElement===area;
+  const gestures=$('map-gestures');
+  const interactive=()=>full()||area.classList.contains('direct-gestures');
+  this.setGestures=enabled=>{
+   area.classList.toggle('direct-gestures',enabled);
+   gestures.setAttribute('aria-pressed',String(enabled));
+   if(!interactive())map.scrollWheelZoom.disable();
+   if(interactive()||!matchMedia('(pointer: coarse)').matches)map.dragging.enable();
+   else map.dragging.disable();
+  };
+  gestures.onclick=()=>this.setGestures(!interactive());
+  const releaseOutside=event=>{
+   if(!area.contains(event.target)&&area.classList.contains('direct-gestures'))this.setGestures(false);
+  };
+  document.addEventListener('pointerdown',releaseOutside);
+  document.addEventListener('focusin',releaseOutside);
+  document.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&area.classList.contains('direct-gestures'))this.setGestures(false);
+  });
   // Leave space for the phone's stop details while the zoom rail is sticky.
   new ResizeObserver(([entry])=>{
    area.style.setProperty('--sheet-offset',(entry.target.offsetHeight+36)+'px');
@@ -52,13 +70,13 @@ export class TransitMap {
   // Enable Leaflet's own cursor-centred wheel handler only for intentional zoom.
   // Capture runs before Leaflet's bubble listener, including on the first tick.
   surface.addEventListener('wheel',event=>{
-   if(full()||event.ctrlKey||event.metaKey)map.scrollWheelZoom.enable();
+   if(interactive()||event.ctrlKey||event.metaKey)map.scrollWheelZoom.enable();
    else map.scrollWheelZoom.disable();
   },{capture:true,passive:true});
 
   // Keep touch scrolling on hybrid laptops without sacrificing mouse dragging.
   surface.addEventListener('pointerdown',event=>{
-   if(event.pointerType==='touch'&&!full())map.dragging.disable();
+   if(event.pointerType==='touch'&&!interactive())map.dragging.disable();
    else map.dragging.enable();
   },{capture:true,passive:true});
 
@@ -93,8 +111,7 @@ export class TransitMap {
   };
   document.addEventListener('fullscreenchange',()=>{
    $('fullscreen-map').setAttribute('aria-pressed',String(full()));
-   if(full()||!matchMedia('(pointer: coarse)').matches)map.dragging.enable();
-   else map.dragging.disable();
+   this.setGestures(false);
    map.invalidateSize();
   });
  }
@@ -129,14 +146,14 @@ export class TransitMap {
    $('show-county').disabled=false;
   }catch{$('show-county').checked=false;$('show-county').closest('label').append(textNode('small',' · unavailable'));}
  }
- county(){this.activeTrip=null;this.mode='all';this.activeStop=null;this.onCounty?.();this.map.invalidateSize({pan:false});this.map.fitBounds([[42.35502,-74.71158],[42.82956,-74.16468]],{paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(75)]});this.setRegion(true);this.draw();}
+ county(){this.activeTrip=null;this.mode='all';this.activeStop=null;this.onCounty?.();this.map.invalidateSize({pan:false});this.map.fitBounds([[42.35502,-74.71158],[42.82956,-74.16468]],{animate:false,paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(75)]});this.setRegion(true);this.draw();}
  setRegion(regional){
   $('county-view').setAttribute('aria-pressed',String(regional));
   $('local-view').setAttribute('aria-pressed',String(!regional));
   $('county-view').classList.toggle('active',regional);$('local-view').classList.toggle('active',!regional);$('map-place').textContent=regional?'Schoharie County':'Cobleskill, New York';}
  selectTrip(id){const trip=this.data.trips.find(t=>t.id===id);if(!trip)return;this.activeTrip=id;this.selected=trip.route;this.activeStop=null;this.mode='selected';this.fit();}
  select(id){this.activeTrip=null;this.selected=id;this.activeStop=null;this.mode='selected';this.fit();}
- stop(id){this.activeStop=id;const s=this.data.stops[id];this.map.invalidateSize({pan:false});this.centerAbove([s.lat,s.lon],16);this.draw();}
+ stop(id){this.activeStop=id;const s=this.data.stops[id];this.map.invalidateSize({pan:false});this.centerAbove([s.lat,s.lon],16);this.setRegion(!this.data.trips.some(t=>['2','2A'].includes(t.route)&&t.calls.some(c=>c.stop===id)));this.draw();}
  // Route filter: 'all', 'none', 'selected' (one route, optionally one run) or 'custom' (checklist).
  shows(route){return this.mode==='all'||(this.mode==='selected'?route===this.selected:this.mode==='custom'&&this.custom.has(route));}
  tripVisible(t){return this.mode==='selected'?t.route===this.selected&&(!this.activeTrip||t.id===this.activeTrip):this.shows(t.route);}
@@ -163,14 +180,14 @@ export class TransitMap {
  bottomInset(fallback){if(document.fullscreenElement||!matchMedia('(max-width:800px)').matches)return fallback;const sheet=document.querySelector('.detail-sheet');return sheet?Math.round(sheet.getBoundingClientRect().height)+40:fallback;}
  // Centre a point in the part of the map the sheet leaves visible (computed up front,
  // because a pan after an animated zoom can be lost).
- centerAbove(latlng,zoom){const inset=this.bottomInset(0);if(!inset){this.map.setView(latlng,zoom);return;}this.map.setView(this.map.unproject(this.map.project(latlng,zoom).add([0,Math.round(inset/2)]),zoom),zoom);}
+ centerAbove(latlng,zoom){const inset=this.bottomInset(0);if(!inset){this.map.setView(latlng,zoom,{animate:false});return;}this.map.setView(this.map.unproject(this.map.project(latlng,zoom).add([0,Math.round(inset/2)]),zoom),zoom,{animate:false});}
  fit(){
   this.map.invalidateSize({pan:false});
   const trips=this.data.trips.filter(t=>this.tripVisible(t)),points=trips.flatMap(t=>[...(this.data.shapes[t.shape]||[]),...t.calls.map(c=>{const stop=this.data.stops[c.stop];return [stop.lat,stop.lon];})]);
   if(this.mode==='all')points.push([42.35502,-74.71158],[42.82956,-74.16468]);
   if(this.mode!=='selected')for(const feature of this.overlays.filter(f=>this.shows(f.properties.route))){const bounds=L.geoJSON(feature).getBounds();if(bounds.isValid())points.push(bounds.getSouthWest(),bounds.getNorthEast());}
-  if(points.length)this.map.fitBounds(L.latLngBounds(points),{paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(85)],maxZoom:15});
-  else if(this.mode==='selected'){const features=this.overlays.filter(f=>f.properties.route===this.selected);if(features.length)this.map.fitBounds(L.geoJSON(features).getBounds(),{paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(85)],maxZoom:13});else this.map.setView(this.selected==='campus'?[42.675,-74.499]:[42.61,-74.4],this.selected==='campus'?14:10);}
+  if(points.length)this.map.fitBounds(L.latLngBounds(points),{animate:false,paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(85)],maxZoom:15});
+  else if(this.mode==='selected'){const features=this.overlays.filter(f=>f.properties.route===this.selected);if(features.length)this.map.fitBounds(L.geoJSON(features).getBounds(),{animate:false,paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(85)],maxZoom:13});else this.map.setView(this.selected==='campus'?[42.675,-74.499]:[42.61,-74.4],this.selected==='campus'?14:10);}
   const shown=this.shownRoutes();this.setRegion(!(shown.length&&shown.every(r=>['2','2A','campus'].includes(r))));this.draw();
  }
  // One-shot "show my location". The position stays in this browser: it centres
@@ -202,7 +219,7 @@ export class TransitMap {
   const ids=new Set(this.showStops?trips.flatMap(t=>t.calls.map(c=>c.stop)):[]);if(this.activeStop)ids.add(this.activeStop);
   const run=this.mode==='selected'&&this.activeTrip?trips.find(t=>t.id===this.activeTrip):null;
   for(const id of ids){const s=this.data.stops[id],visits=run?run.calls.flatMap((c,i)=>c.stop===id?[i+1]:[]):[],label=textNode('span',visits.join(' · '));
-   const marker=visits.length?L.marker([s.lat,s.lon],{icon:L.divIcon({className:'run-stop-marker',html:label,iconSize:[Math.max(30,visits.length*24),30],iconAnchor:[Math.max(30,visits.length*24)/2,15]}),title:`${s.name} · visits ${visits.join(', ')}`}):L.circleMarker([s.lat,s.lon],{radius:id===this.activeStop?9:5,weight:2,color:'#183e35',fillColor:'#fff',fillOpacity:1});marker.addTo(this.stopLayers);
+   const marker=visits.length?L.marker([s.lat,s.lon],{icon:L.divIcon({className:'run-stop-marker',html:label,iconSize:[Math.max(30,visits.length*24),30],iconAnchor:[Math.max(30,visits.length*24)/2,15]}),title:`${s.name} · visits ${visits.join(', ')}`}):L.circleMarker([s.lat,s.lon],{radius:id===this.activeStop?9:5,weight:2,color:'#183e35',fillColor:id===this.activeStop?'#fa9151':'#fff',fillOpacity:1});marker.addTo(this.stopLayers);
    marker.bindTooltip(textNode('span',s.name+(s.locationNote?' · confirm map location':'')));marker.on('click',()=>this.onStop(id));
    const element=marker.getElement();element.setAttribute('tabindex','0');element.setAttribute('role','button');element.setAttribute('aria-label',`View stop: ${s.name}${visits.length?' · visits '+visits.join(', '):''}`);element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();this.onStop(id);}});
   }

@@ -1,6 +1,7 @@
 // One asset loader for Node and the Worker build. Documentation is not duplicated in web/.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
+import { articlePages } from "./articles.mjs";
 const types = {
   ".webp": "image/webp",
   ".png": "image/png",
@@ -35,6 +36,7 @@ export async function loadWebAssets(root = process.cwd()) {
     }
   }
   await walk(path.join(root, "web"));
+  for (const [url,body] of await articlePages(root)) assets[url]={type:types[".html"],body};
   return assets;
 }
 

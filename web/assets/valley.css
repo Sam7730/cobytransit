@@ -1,4 +1,4 @@
-/* Ride the Valley. The tracker removes this class for its map workspace. */
+/* Ride the Valley · shared across rider and staff screens. */
 .valley {
   --ink:#1e3028; --green:#234d38; --paper:#fbf8f1; --muted:#47584e;
   --line:#cbcbbf; --orange:#fa9151; --gutter:clamp(22px,4vw,90px);
@@ -259,3 +259,143 @@
   #planner label { font-size:11px }
   .valley .result-time { gap:8px; font-size:23px }
 }
+
+/* Explore keeps the same photographic entry as the other rider pages. */
+#explore-heading { position:relative }
+.explore-links {
+  position:absolute; inset:auto var(--gutter) clamp(16px,4vh,54px);
+  display:flex; justify-content:space-between; gap:10px;
+}
+.explore-links button {
+  min-height:44px; padding:0; border:none; background:none; color:white;
+  text-shadow:0 1px 5px #000; font-size:clamp(16px,1.45vw,24px);
+}
+.explore-links button:hover { text-decoration:underline; text-underline-offset:6px }
+#map-updates,#saved-home,#explorer,#county-guide {
+  width:min(1680px,100% - 2 * var(--gutter)); margin-inline:auto;
+}
+#map-updates { padding-top:32px }
+.valley .saved-card { border-radius:0; border:0; border-top:1px solid var(--line); background:transparent; padding:16px 0 }
+.valley :is(.saved-card button,.saved-home>p) { font-size:16px }
+.valley #explorer {
+  --mint:#efece2; --forest:var(--ink); font-size:16px; line-height:1.4;
+  background:var(--paper); border:1px solid var(--line); border-radius:0; box-shadow:none;
+}
+#explorer :is(.sidebar,.detail-card,.detail-sheet,.map-toolbar,.layer-panel,.map-controls,.mobile-explorer-switch,.map-footer,.map-legend) {
+  background:var(--paper); border-radius:0;
+}
+#explorer :is(.side-tabs,.searchbox,.filters button,.route-card,.map-view-switch,.map-toolbar button,.map-rail button,.map-layers summary,.route-badge,.departure-item,.mobile-explorer-switch button,.run-explorer select,.run-explorer input,.journey-stop,.journey-summary,.reservation-details,.map-empty) { border-radius:0 }
+#explorer .side-intro,.valley .dialog-heading {
+  color:white; background:linear-gradient(#1821194d,#0e1913b0),#24382b url(valley.webp) 55% 51%/cover;
+}
+#explorer .side-intro { padding:30px 22px 18px }
+#explorer .side-intro h2 { margin:0; font-size:32px }
+#explorer :is(.side-tabs,.map-view-switch) { padding:0; gap:0; background:transparent }
+#explorer .side-tabs { margin:0 0 16px; border-bottom:1px solid var(--line) }
+#explorer :is(.side-tabs button,.mobile-explorer-switch button,.map-view-switch button,.map-layers summary) {
+  min-height:44px; font-size:15px; font-weight:400; box-shadow:none;
+}
+#explorer :is(.side-tabs,.mobile-explorer-switch,.map-view-switch) button[aria-pressed=true] {
+  background:var(--orange); color:#321d10;
+}
+#explorer :is(.side-tabs,.map-view-switch) button[aria-pressed=false]:hover { background:var(--mint) }
+#explorer .searchbox { margin-inline:18px; padding-inline:0; border-width:0 0 1px; background:none }
+#explorer .searchbox input { font-size:16px }
+#explorer .filters { padding:10px 16px 15px; gap:4px }
+#explorer .filters button { flex:auto; font-size:13px; padding:6px; min-height:36px }
+#explorer .list-heading { padding-inline:16px; font:600 10px/1.35 Arial,sans-serif }
+#explorer .route-card { margin:0; border:none; border-bottom:1px solid var(--line) }
+#explorer .route-card:is(.selected,:hover),#explorer .stop-entry:hover { background:var(--mint) }
+#explorer .route-card.selected { box-shadow:inset 3px 0 var(--orange) }
+#explorer :is(.route-copy b,.stop-open b) { font-size:17px; font-weight:400; line-height:1.2 }
+#explorer :is(.route-copy small,.route-meta,.stop-open small,.side-bottom p,.side-bottom button,.detail-head p,.detail-note,.detail-bottom,.detail-bottom a,.departure-title,.departure-item small) { font-size:13px }
+#explorer .side-bottom { background:var(--mint); padding:12px 20px }
+#explorer .map-controls button:hover { background:#ffd3b4 }
+#explorer .layer-panel { font-size:15px }
+#explorer .layer-panel h2 { font-size:23px; margin:18px 0 8px }
+#explorer .layer-panel button { min-height:42px; font-size:15px }
+#explorer .leaflet-popup-content-wrapper,#explorer .leaflet-popup-tip { background:var(--paper); color:var(--ink); border-radius:0 }
+#explorer .leaflet-popup-content { font:16px/1.45 Georgia,serif }
+#explorer .leaflet-popup-content a { color:var(--green) }
+#explorer .map-legend { font-size:11px }
+
+/* Keep the exit from direct manipulation visible while scrolling. */
+.gesture-rail { position:absolute; inset:14px auto 48px 14px; z-index:2; pointer-events:none }
+#map-gestures {
+  position:sticky; top:14px; pointer-events:auto; min-height:44px;
+  padding:8px 15px; background:var(--paper); color:var(--ink);
+  font-size:15px; box-shadow:0 2px 12px #132b1c29; border:1px solid var(--line);
+}
+#map-gestures[aria-pressed=true] { background:var(--orange); border-color:transparent; color:#321d10 }
+#map-gestures :is(.touch-hint,.exit-hint),.map-area:fullscreen .gesture-rail { display:none }
+@media(pointer:coarse) {
+  #map-gestures .mouse-hint { display:none }
+  #map-gestures .touch-hint { display:inline }
+}
+#map-gestures[aria-pressed=true] span { display:none }
+#map-gestures[aria-pressed=true] .exit-hint { display:inline }
+
+#detail h2 { font-size:clamp(23px,2.1vw,32px); margin:0 0 6px }
+#detail h3 { margin:12px 0; font-size:22px }
+#detail :is(.primary,.secondary) { font-size:15px; min-height:44px; padding:9px 15px }
+#detail :is(.schedule-link,.route-stops summary,.route-stop-list button,.reservation-details,.empty-list,.run-itinerary strong,.run-explorer label,.journey-summary p) { font-size:15px }
+#detail :is(.run-explorer select,.run-explorer input) { font-size:16px }
+#detail .detail-tools { column-gap:20px; row-gap:0 }
+#detail .detail-tools button { min-height:44px }
+#detail .route-stop-list { max-height:none; overflow:visible }
+#detail .route-stop-list button { min-height:40px }
+#sheet-toggle { font-size:15px; color:var(--green) }
+.valley #county-guide { display:block; margin-block:clamp(36px,5vw,84px); border:none; padding:0 }
+#county-guide:focus { outline:none }
+.valley .county-heading {
+  padding:clamp(28px,6vw,110px); color:white;
+  background:linear-gradient(90deg,#121c16eb,#121c1675 62%,#121c161a),#27382c url(village.webp) center/cover;
+}
+.valley .county-heading :is(h2,p) { color:inherit; max-width:540px }
+.valley .county-heading p:not(.eyebrow) { font-size:18px; line-height:1.5 }
+.valley .county-heading .secondary { background:var(--orange); color:#321d10; border:none }
+.valley .coverage-cards { gap:5vw; margin:40px 0 }
+.valley .coverage-card { border:none; border-top:1px solid var(--line); padding:24px 0 0; border-radius:0; background:none }
+.valley .coverage-card h3 { font-size:clamp(27px,2.5vw,42px); margin:20px 0 10px }
+.valley :is(.coverage-link b,.coverage-card p) { font-size:18px }
+.valley :is(.coverage-link small,.county-footnote) { font-size:16px }
+.valley :is(.service-type,.county-heading .eyebrow,.dialog-heading .eyebrow) { font:600 12px/1.5 Arial,sans-serif; letter-spacing:.1em }
+.valley dialog { --pad:clamp(18px,4vw,32px); padding:var(--pad); border:0 }
+.valley .dialog-heading { margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 24px; padding:var(--pad); gap:12px }
+.valley .dialog-heading h2 { font-size:clamp(26px,3vw,42px); margin:0; color:white }
+.valley .dialog-heading .eyebrow { color:white }
+.valley .icon-button { background:var(--paper); color:var(--ink); border:none; border-radius:0; min-width:44px; height:44px }
+.valley dialog>p,.valley #share-dialog input { font-size:16px; line-height:1.5; border-radius:0 }
+.valley dialog th { background:var(--ink); color:white }
+.valley #report-problem { font-size:17px; color:inherit }
+.valley #toast { background:var(--ink); border-radius:0; font-size:16px }
+@media(max-width:1100px) {
+  .valley #explorer { width:calc(100% - 32px) }
+  #explorer .map-view-switch button { padding-inline:10px }
+}
+@media(max-width:800px) {
+  .valley #explorer { width:100%; border-inline:none }
+  #explorer .service-list { flex:auto; max-height:none; overflow:visible }
+  #explorer.list-mode .mobile-explorer-switch { position:sticky; top:0; z-index:1 }
+  .gesture-rail { inset:10px auto var(--sheet-offset,44px) 10px }
+  #map-gestures { font-size:14px; padding:6px 12px }
+  .valley .county-heading { background-image:linear-gradient(#121c16a8,#121c16a8),url(village.webp) }
+  .valley .coverage-cards { grid-template-columns:1fr }
+  .valley .coverage-card { padding-inline:0 }
+  .valley dialog :is(th,td) { font-size:14px; padding:10px 6px }
+}
+@media(max-width:360px) {
+  #explorer .map-view-switch button { font-size:14px; padding-inline:6px }
+  .explore-links button { font-size:14px }
+}
+
+/* Source notes and setup guides linked from the app. */
+.valley-main:has(#article) .valley-intro { max-width:25em; font-size:clamp(42px,5vw,88px); margin-bottom:36px }
+.valley-main:has(#article) .valley-intro h1 { font-size:inherit }
+#article h2 { margin-top:1.4em }
+#article li { margin-block:12px }
+#article code { font-size:.85em }
+#article pre,.article-table { overflow:auto; max-width:100%; margin:24px 0 }
+#article pre { padding:22px; color:var(--paper); background:var(--ink) }
+#article :is(th,td) { vertical-align:top; font-size:16px; min-width:9em; overflow-wrap:break-word }
+#article th { background:var(--ink); color:var(--paper) }

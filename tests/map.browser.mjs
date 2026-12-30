@@ -32,7 +32,13 @@ await page.getByRole('button',{name:'Route 2: Cobleskill local',exact:true}).cli
 await page.locator('.route-stops summary').click();await page.locator('.route-stop-list button').first().click();
 assert.equal(await page.locator('#departure-board').isVisible(),true);
 await page.getByRole('button',{name:'Share this stop →',exact:true}).click();const shareUrl=await page.locator('#share-url').inputValue();assert.ok(new URL(shareUrl).searchParams.get('stop'));await page.locator('#close-share').click();
-const stopTitle=await page.locator('#detail h2').textContent();await page.goto(shareUrl);await page.waitForSelector('#departure-board');assert.equal(await page.locator('#detail h2').textContent(),stopTitle);
+const stopTitle=await page.locator('#detail h2').textContent();
+// The address bar already holds this exact URL. Open from another document
+// so Chromium loads the share link instead of keeping the sender's scroll.
+await page.goto('about:blank');
+await page.goto(shareUrl);await page.waitForSelector('#departure-board');assert.equal(await page.locator('#detail h2').textContent(),stopTitle);
+assert.equal(await page.locator('#map-container').getAttribute('data-zoom'),'16');
+assert.ok(await page.locator('#explorer').evaluate(el=>Math.abs(el.getBoundingClientRect().top)<2));
 await page.locator('#county-view').click();await page.waitForFunction(()=>!document.getElementById('show-county').disabled);assert.equal(await page.locator('[aria-label^="Agency map area:"]').count(),10);assert.equal(await page.locator('[aria-label^="Agency map location:"]').count(),12);
 // Inspect every published run through the actual timetable UI.
 let checkedRuns=0;
@@ -72,6 +78,14 @@ async function mapPage(options){
  if(options.viewport.width<=760)await tab.getByRole('button',{name:'Menu'}).click();
  await tab.getByRole('link',{name:'Bus map',exact:true}).click();
  await tab.waitForSelector('#map-container[data-zoom]');
+ assert.ok(await tab.locator('#explore-heading').evaluate(el=>getComputedStyle(el).backgroundImage.includes('valley.webp')&&el.offsetHeight>=innerHeight-1));
+ if(options.hasTouch){
+  await tab.locator('#browse-routes').click();
+  assert.ok(await tab.locator('.sidebar').isVisible());
+  await tab.locator('#show-map').click();
+ }
+ await tab.locator('#view-bus-map').click();
+ assert.ok(await tab.locator('#explorer').evaluate(el=>Math.abs(el.getBoundingClientRect().top)<2));
  await tab.locator('#local-view').click();
  await tab.waitForSelector('#map-container[data-zoom="14"]');
  await tab.locator('.map-toolbar').evaluate(el=>el.scrollIntoView({block:'start'}));
@@ -96,6 +110,13 @@ const wheel=(tab,modifier)=>tab.locator('#map-container').evaluate((el,modifier)
  return el.dispatchEvent(new WheelEvent('wheel',{deltaY:-90,clientX:r.x+r.width/2,
   clientY:r.y+r.height/2,bubbles:true,cancelable:true,...modifier}));
 },modifier);
+await desktop.locator('#map-gestures').click();
+assert.equal(await wheel(desktop,{}),false);
+await desktop.waitForFunction(()=>Number(document.querySelector('#map-container').dataset.zoom)>14,null,{timeout:3500});
+await desktop.keyboard.press('Escape');
+assert.equal(await wheel(desktop,{}),true);
+await desktop.locator('#local-view').click();
+await desktop.waitForSelector('#map-container[data-zoom="14"]');
 for(const key of ['ctrlKey','metaKey']){
  const level=await zoom(desktop);
  assert.equal(await wheel(desktop,{[key]:true}),false);
@@ -127,6 +148,19 @@ for(let d=36;d<=96;d+=10)await touch('touchMove',pair(d));
 await touch('touchEnd',[]);
 await phone.waitForFunction(()=>Number(document.querySelector('#map-container').dataset.zoom)>14,null,{timeout:4000});
 assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+const touchAction=()=>phone.locator('#map-container').evaluate(el=>getComputedStyle(el).touchAction);
+await phone.locator('#map-gestures').tap();
+assert.equal(await touchAction(),'none');
+await phone.locator('#map-gestures').tap();
+assert.equal(await touchAction(),'pan-y');
+await phone.goto(new URL('/tracker.html?stop=364286#explore',base).href);
+await phone.waitForSelector('#departure-board');
+assert.match(await phone.locator('#detail h2').textContent(),/Knapp Circle/);
+assert.equal(await zoom(phone),16);
+for(const selector of ['#map-gestures','#detail h2']){
+ const rect=await phone.locator(selector).boundingBox();
+ assert.ok(rect.y>=0&&rect.y+rect.height<=844,selector+' should be in view on arrival');
+}
 await phone.close();
 console.log('PASS: wheel scrolling, sticky zoom controls, modifier zoom, full screen, one-finger scroll and pinch zoom.');
 assert.deepEqual(errors,[]);console.log('PASS: all 23 timetables, uncertainty/coordinate notes, mobile layout and live-data failure paths.');await browser.close();

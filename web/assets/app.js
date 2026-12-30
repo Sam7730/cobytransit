@@ -28,7 +28,30 @@ function renderList(){const body=$('service-list');body.replaceChildren();$('fil
  }
 }
 function stopRoutes(id){return [...new Set(data.trips.filter(t=>t.calls.some(c=>c.stop===id)).map(t=>t.route))].sort();}
-function revealMap(){const wasList=$('explorer').classList.contains('list-mode');$('explorer').classList.remove('list-mode');$('show-list').setAttribute('aria-pressed','false');$('show-map').setAttribute('aria-pressed','true');if(wasList)document.querySelector('.map-area').scrollIntoView({block:'start'});}
+function setMobileView(list){
+ map?.setGestures(false);
+ $('explorer').classList.toggle('list-mode',list);
+ $('show-list').setAttribute('aria-pressed',String(list));
+ $('show-map').setAttribute('aria-pressed',String(!list));
+ if(!list)map?.draw();
+}
+function revealMap(){
+ const explorer=$('explorer');
+ if(explorer.classList.contains('list-mode'))setMobileView(false);
+ // Keep the rider's place for clicks on the map itself. Deep links and saved
+ // stops must bring the map back into view even on a tall photo page.
+ const bounds=explorer.getBoundingClientRect();
+ if(bounds.top>innerHeight*.25||bounds.bottom<innerHeight*.4)explorer.scrollIntoView();
+}
+function openExplorer(list){
+ setMobileView(list && matchMedia('(max-width:800px)').matches);
+ $(list?'search':'local-view').focus({preventScroll:true});
+ $('explorer').scrollIntoView();
+}
+$('view-bus-map').onclick=()=>openExplorer(false);
+$('browse-routes').onclick=()=>openExplorer(true);
+$('show-list').onclick=()=>setMobileView(true);
+$('show-map').onclick=()=>setMobileView(false);
 // Phones show details in a sheet over the map; a new selection starts it collapsed.
 function setSheet(expanded){$('detail-sheet').classList.toggle('expanded',expanded);$('sheet-toggle').setAttribute('aria-expanded',String(expanded));$('sheet-toggle').textContent=expanded?'Show less · back to the map':'Show more details';}
 function resetSheet(){setSheet(false);$('detail').scrollTop=0;}
@@ -65,7 +88,7 @@ function renderRoute(){
  if(ts.length)actions.append(button('Plan a trip','secondary',()=>switchView('plan')));
  head.append(badge(r),copy,actions);
  const bottom=el('div','detail-bottom');bottom.append(el('b','',r.days),el('span','',`${r.fare}${['1','2','2A','3'].includes(r.id)?' one-way':' published fare'}`),el('span','',ts.length?`${ts.length} timetable runs`:info.reservation?'Reserve with dispatch':'Separate campus service'),link('Official route →',routeUrl(r)));
- card.append(head,bottom,el('p','detail-note',r.note));const routeAlerts=el('div');routeAlerts.id='route-operational-alerts';card.append(routeAlerts);if(ts.length)renderTripPicker(card,ts);renderRouteAlerts();if(r.reviewNote){const review=el('div','reservation-details');review.append(el('b','','Source check · November 16'),el('p','',r.reviewNote),link('Route-by-route audit →','./ROUTE_AUDIT.md'));card.append(review);}
+ card.append(head,bottom,el('p','detail-note',r.note));const routeAlerts=el('div');routeAlerts.id='route-operational-alerts';card.append(routeAlerts);if(ts.length)renderTripPicker(card,ts);renderRouteAlerts();if(r.reviewNote){const review=el('div','reservation-details');review.append(el('b','','Source check · November 16'),el('p','',r.reviewNote),link('Route-by-route audit →','./route-audit.html'));card.append(review);}
  if(info.notes){const details=el('div','reservation-details');for(const note of info.notes)details.append(el('p','',note));card.append(details);}
  const tools=el('div','detail-tools');tools.append(button('Share this route →','schedule-link',shareSelection));card.append(tools);
  if(ts.length){const details=el('details','route-stops'),summary=el('summary','',`Explore stops on Route ${r.id}`),list=el('ol','route-stop-list');
@@ -139,16 +162,15 @@ document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jumpTo(b.datas
 function showPage(view){
  currentView=view;
  const onMap=view==='explore';
- document.body.classList.toggle('valley',!onMap);
+ if(!onMap)map?.setGestures(false);
  document.title=onMap?'CobyTransit — Schoharie County bus map':pages[view]+' · CobyTransit';
- menu.hidden=onMap;
  setMenu(false);
- for(const id of ['explorer','explore-heading','county-guide'])$(id).hidden=!onMap;
+ for(const id of ['explorer','explore-heading','map-updates','county-guide'])$(id).hidden=!onMap;
  $('saved-home').hidden=!onMap||saved.size===0;
  for(const v of ['plan','notices','about'])$(v+'-view').hidden=v!==view;
  // Keep one live status region. Show it above results and before the guide.
  const updates=[$('freshness-banner'),$('service-alert-status')];
- if(onMap)$('saved-home').before(...updates);
+ if(onMap)$('map-updates').append(...updates);
  else $(view+'-view').querySelector('.updates').append(...updates);
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
  document.querySelectorAll('nav [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view?'page':'false'));
@@ -238,21 +260,20 @@ async function main(){try{let response=await fetch('./api/snapshot',{credentials
  if(currentView!=='explore')showPage('explore');
  map=new TransitMap(data,routes,id=>showStop(id),()=>{selected=null;stopId=null;activeTrip=null;journey=null;renderList();renderRoute();updateLocation();},{onLocate:showNearby,onLocateError:toast});
  $('sheet-toggle').onclick=()=>setSheet(!$('detail-sheet').classList.contains('expanded'));map.county();renderList();renderRoute();fillPlanner();renderNotices();renderSources();renderSavedHome();updateFreshness();setupOffline();refreshAlerts();setInterval(()=>{if(!document.hidden)refreshAlerts();},60000);window.addEventListener('online',refreshAlerts);window.addEventListener('offline',refreshAlerts);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAlerts();});
- const setMobileView=list=>{$('explorer').classList.toggle('list-mode',list);$('show-list').setAttribute('aria-pressed',String(list));$('show-map').setAttribute('aria-pressed',String(!list));if(list)document.querySelector('.sidebar').scrollIntoView({block:'start'});else map.draw();};$('show-list').onclick=()=>setMobileView(true);$('show-map').onclick=()=>setMobileView(false);
  document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;renderList();});document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(c=>{c.classList.toggle('active',c===b);c.setAttribute('aria-pressed',String(c===b));});renderList();});
  const syncSearch=()=>{query=$('search').value.trim().toLowerCase().slice(0,100);renderList();};for(const event of ['input','change','search','keyup'])$('search').addEventListener(event,syncSearch);$('run-search').onclick=syncSearch;$('close-schedule').onclick=()=>$('schedule-dialog').close();
- $('browse-county').onclick=()=>{$('county-guide').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
  $('show-demand').onclick=()=>selectRoute('5');
- document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{switchView('explore');selectRoute(b.dataset.route);document.querySelector('.map-area').scrollIntoView({block:'start'});});
+ document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{switchView('explore');selectRoute(b.dataset.route);$('explorer').scrollIntoView();});
  $('report-problem').onclick=reportProblem;
  $('close-share').onclick=()=>$('share-dialog').close();
  $('copy-share').onclick=async()=>{try{await navigator.clipboard.writeText($('share-url').value);$('share-message').textContent='Link copied.';}catch{$('share-url').focus();$('share-url').select();$('share-message').textContent='Select and copy the link above.';}};
  setInterval(()=>{if(!document.hidden){updateFreshness();if(stopId)renderDepartures(stopId);renderSavedHome();}},30000);
  $('clear-saved').onclick=()=>{saved.clear();try{localStorage.removeItem(storageKey);}catch{}renderList();renderSavedHome();$('privacy-message').textContent='All saved stops have been cleared from this browser.';};
- document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!$('schedule-dialog').open&&!$('share-dialog').open&&!$('report-dialog').open){e.preventDefault();switchView('explore');if(getComputedStyle(document.querySelector('.sidebar')).display==='none')$('show-list').click();$('search').focus();}});
+ document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!$('schedule-dialog').open&&!$('share-dialog').open&&!$('report-dialog').open){e.preventDefault();switchView('explore');openExplorer(true);}});
  window.addEventListener('hashchange',()=>switchView(location.hash.slice(1)));const params=initialParams;if(routes.some(r=>r.id===params.get('route')))selectRoute(params.get('route'));if(data.trips.some(t=>t.id===params.get('run')&&t.route===selected))openTrip(params.get('run'),validDate(params.get('date'))?params.get('date'):localNow().date);if(Object.hasOwn(data.stops,params.get('stop')))showStop(params.get('stop'));
  const routeFilter=parseRouteFilter(params.get('routes')||'',routes.map(r=>r.id));if(routeFilter.length&&!params.get('run')&&!params.get('stop'))map.showRoutes(routeFilter);
  switchView(requestedView);
+ if(currentView==='explore'&&(selected||stopId||routeFilter.length||params.get('map')==='1'))$('explorer').scrollIntoView();
  $('trip-fields').disabled=false;
  }catch(error){
   if(currentView!=='explore')showPage('explore');
@@ -278,7 +299,7 @@ function callDescription(c){
  if(c.reviewNote)text+=' · '+c.reviewNote;
  return text;
 }
-function openTrip(id,date=localNow().date,result=null){const trip=data.trips.find(t=>t.id===id);if(!trip)return;selected=trip.route;stopId=null;activeTrip=id;runDate=validDate(date)?date:localNow().date;journey=result;switchView('explore');revealMap();resetSheet();renderList();renderRoute();map.selectTrip(id);updateLocation();document.querySelector('.map-area').scrollIntoView({block:'start'});focusDetail();}
+function openTrip(id,date=localNow().date,result=null){const trip=data.trips.find(t=>t.id===id);if(!trip)return;selected=trip.route;stopId=null;activeTrip=id;runDate=validDate(date)?date:localNow().date;journey=result;switchView('explore');revealMap();resetSheet();renderList();renderRoute();map.selectTrip(id);updateLocation();$('explorer').scrollIntoView();focusDetail();}
 function renderTripPicker(card,trips){
  const box=el('section','run-explorer'),controls=el('div','form-pair'),runBox=el('div'),dateBox=el('div'),select=el('select'),date=el('input');select.id='map-run-select';date.id='map-run-date';date.type='date';date.value=runDate;
  const label=el('label','','Choose a run to map');label.htmlFor=select.id;const dateLabel=el('label','','Check service date · Eastern');dateLabel.htmlFor=date.id;

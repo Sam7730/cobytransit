@@ -30,6 +30,7 @@
   "docs/RELEASE-2.3.md",
   "hosting.example.json",
   "package.json",
+  "scripts/articles.mjs",
   "scripts/assets.mjs",
   "scripts/build-worker.sh",
   "scripts/build.mjs",
