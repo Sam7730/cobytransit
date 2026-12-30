@@ -8,7 +8,10 @@ function popup(title,lines){const box=document.createElement('div');box.append(t
 export class TransitMap {
  constructor(data,routes,onStop,onCounty,options={}){
   this.data=data;this.routes=routes;this.onStop=onStop;this.onCounty=onCounty;this.onLocate=options.onLocate;this.onLocateError=options.onLocateError;this.selected='2';this.activeTrip=null;this.activeStop=null;this.mode='all';this.custom=new Set();this.vehicles=[];this.vehicleMarkers=new Map();this.incidents=[];this.showStops=true;
-  this.map=L.map('map-container',{zoomControl:false,attributionControl:false,zoomSnap:.25,minZoom:8,maxZoom:18,zoomAnimation:!matchMedia('(prefers-reduced-motion: reduce)').matches}).setView([42.59,-74.44],10);
+  this.map=L.map('map-container',{zoomControl:false,
+   scrollWheelZoom:false,dragging:!matchMedia('(pointer: coarse)').matches,
+   touchZoom:true,bounceAtZoomLimits:false,wheelPxPerZoomLevel:110,
+   attributionControl:false,zoomSnap:.25,minZoom:8,maxZoom:18,zoomAnimation:!matchMedia('(prefers-reduced-motion: reduce)').matches}).setView([42.59,-74.44],10);
   this.map.setMaxBounds([[41.9,-75.3],[43.3,-73.2]]);
   const CheckedTiles=L.TileLayer.extend({createTile(coords,done){const tile=document.createElement('img');tile.alt='';tile._request=new AbortController();streetTile(this.getTileUrl(coords),tile._request.signal).then(blob=>{if(tile._request.signal.aborted)return;tile._blobURL=URL.createObjectURL(blob);tile.onload=()=>{URL.revokeObjectURL(tile._blobURL);done(null,tile);};tile.onerror=()=>{URL.revokeObjectURL(tile._blobURL);done(Error('Street tile unavailable'),tile);};tile.src=tile._blobURL;}).catch(error=>{if(!tile._request.signal.aborted)done(error,tile);});return tile;}});
   this.streets=new CheckedTiles('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(this.map);
@@ -18,8 +21,9 @@ export class TransitMap {
   this.map.createPane('serviceAreas');this.map.getPane('serviceAreas').style.zIndex='360';this.serviceLayers=L.layerGroup().addTo(this.map);this.overlays=[];this.loadServiceMaps();
   this.routeLayers=L.layerGroup().addTo(this.map);this.stopLayers=L.layerGroup().addTo(this.map);this.vehicleLayers=L.layerGroup().addTo(this.map);this.incidentLayers=L.layerGroup().addTo(this.map);
   new ResizeObserver(()=>this.map.invalidateSize({pan:false})).observe($('map-container'));
-  $('zoom-in').onclick=()=>this.map.zoomIn();$('zoom-out').onclick=()=>this.map.zoomOut();$('reset-map').onclick=()=>this.fit();
-  $('local-view').onclick=()=>{this.map.setView([42.679,-74.48],14);this.setRegion(false);};
+  this.setupMapControls();
+  $('reset-map').onclick=()=>this.fit();
+  $('local-view').onclick=()=>{this.centerAbove([42.679,-74.48],14);this.setRegion(false);};
   $('county-view').onclick=()=>this.county();
   $('basemap').onclick=()=>{const on=this.map.hasLayer(this.streets);if(on)this.streets.remove();else this.streets.addTo(this.map);$('basemap').setAttribute('aria-pressed',String(!on));$('basemap').querySelector('span').textContent=on?'off':'on';$('osm-credit').hidden=on;$('geometry-note').textContent=on?'Agency geometry · street map off':'GTFS route reference · confirm boarding locations';};
   for(const mode of ['selected','all','none'])$(`routes-${mode}`).onclick=()=>{this.mode=mode;this.activeStop=null;if(mode==='none')this.draw();else this.fit();};
@@ -31,14 +35,63 @@ export class TransitMap {
   $('traffic-flow').onchange=e=>this.toggleFlow(e.target.checked);
   $('traffic-incidents').onchange=()=>this.drawIncidents();
   $('live-refresh').onclick=()=>this.refresh();
-  $('fullscreen-map').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.querySelector('.map-area').requestFullscreen();}catch{$('geometry-note').textContent='Full screen is unavailable in this browser.';}};
-  document.addEventListener('fullscreenchange',()=>{const full=!!document.fullscreenElement;$('fullscreen-map').setAttribute('aria-pressed',String(full));this.map.invalidateSize();});
   this.expiryTimer=setInterval(()=>this.drawVehicles(),5000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(this.pollTimer);this.vehicles=[];this.incidents=[];this.drawVehicles();this.drawIncidents();this.toggleFlow(false);$('live-status').textContent='Paused while this tab is hidden';}else this.refresh();});
   window.addEventListener('offline',()=>{this.vehicles=[];this.incidents=[];this.drawVehicles();this.drawIncidents();this.toggleFlow(false);$('traffic-flow').checked=false;$('live-status').textContent='Offline · live locations unavailable';$('traffic-status').textContent='Offline · check conditions when reconnected';});
   window.addEventListener('online',()=>this.refresh());
   if(new URLSearchParams(location.search).get('demo')==='1')this.busDemo=installBusDemo(this);
   this.refresh();
+ }
+ setupMapControls(){
+  const map=this.map, surface=map.getContainer(), area=document.querySelector('.map-area');
+  const full=()=>document.fullscreenElement===area;
+  // Enable Leaflet's own cursor-centred wheel handler only for intentional zoom.
+  // Capture runs before Leaflet's bubble listener, including on the first tick.
+  surface.addEventListener('wheel',event=>{
+   if(full()||event.ctrlKey||event.metaKey)map.scrollWheelZoom.enable();
+   else map.scrollWheelZoom.disable();
+  },{capture:true,passive:true});
+
+  // Keep touch scrolling on hybrid laptops without sacrificing mouse dragging.
+  surface.addEventListener('pointerdown',event=>{
+   if(event.pointerType==='touch'&&!full())map.dragging.disable();
+   else map.dragging.enable();
+  },{capture:true,passive:true});
+
+  const step=delta=>{
+   const rect=surface.getBoundingClientRect(), sheet=$('detail-sheet').getBoundingClientRect();
+   const top=Math.max(rect.top,0);
+   const bottom=Math.min(rect.bottom,window.innerHeight,sheet.height?sheet.top:Infinity);
+   const y=bottom>top?(top+bottom)/2-rect.top:rect.height/2;
+   const target=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),map.getZoom()+delta));
+   map.setZoomAround(L.point(rect.width/2,y),target,{animate:false});
+  };
+  $('zoom-in').onclick=()=>step(1);
+  $('zoom-out').onclick=()=>step(-1);
+  const sync=()=>{
+   surface.dataset.zoom=String(map.getZoom());
+   $('zoom-in').disabled=map.getZoom()>=map.getMaxZoom();
+   $('zoom-out').disabled=map.getZoom()<=map.getMinZoom();
+  };
+  map.on('zoomend',sync);
+  sync();
+  const layers=area.querySelector('.map-layers');
+  document.addEventListener('pointerdown',event=>{
+   if(layers.open&&!layers.contains(event.target))layers.open=false;
+  });
+  layers.addEventListener('keydown',event=>{
+   if(event.key==='Escape'){layers.open=false;layers.querySelector('summary').focus();}
+  });
+  $('fullscreen-map').onclick=async()=>{
+   try{if(full())await document.exitFullscreen();else await area.requestFullscreen();}
+   catch{$('geometry-note').textContent='Full screen is unavailable in this browser.';}
+  };
+  document.addEventListener('fullscreenchange',()=>{
+   $('fullscreen-map').setAttribute('aria-pressed',String(full()));
+   if(full()||!matchMedia('(pointer: coarse)').matches)map.dragging.enable();
+   else map.dragging.disable();
+   map.invalidateSize();
+  });
  }
  async loadServiceMaps(){
   try{const response=await fetch('./assets/service-overlays.json',{signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('Service maps unavailable');const data=await response.json();
@@ -71,8 +124,11 @@ export class TransitMap {
    $('show-county').disabled=false;
   }catch{$('show-county').checked=false;$('show-county').closest('label').append(textNode('small',' · unavailable'));}
  }
- county(){this.activeTrip=null;this.mode='all';this.activeStop=null;this.onCounty?.();this.map.invalidateSize({pan:false});this.map.fitBounds([[42.35502,-74.71158],[42.82956,-74.16468]],{paddingTopLeft:[30,155],paddingBottomRight:[55,this.bottomInset(75)]});this.setRegion(true);this.draw();}
- setRegion(regional){$('county-view').classList.toggle('active',regional);$('local-view').classList.toggle('active',!regional);$('map-place').textContent=regional?'Schoharie County':'Cobleskill, New York';}
+ county(){this.activeTrip=null;this.mode='all';this.activeStop=null;this.onCounty?.();this.map.invalidateSize({pan:false});this.map.fitBounds([[42.35502,-74.71158],[42.82956,-74.16468]],{paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(75)]});this.setRegion(true);this.draw();}
+ setRegion(regional){
+  $('county-view').setAttribute('aria-pressed',String(regional));
+  $('local-view').setAttribute('aria-pressed',String(!regional));
+  $('county-view').classList.toggle('active',regional);$('local-view').classList.toggle('active',!regional);$('map-place').textContent=regional?'Schoharie County':'Cobleskill, New York';}
  selectTrip(id){const trip=this.data.trips.find(t=>t.id===id);if(!trip)return;this.activeTrip=id;this.selected=trip.route;this.activeStop=null;this.mode='selected';this.fit();}
  select(id){this.activeTrip=null;this.selected=id;this.activeStop=null;this.mode='selected';this.fit();}
  stop(id){this.activeStop=id;const s=this.data.stops[id];this.map.invalidateSize({pan:false});this.centerAbove([s.lat,s.lon],16);this.draw();}
@@ -99,7 +155,7 @@ export class TransitMap {
   if((url.searchParams.get('routes')||null)!==value){if(value)url.searchParams.set('routes',value);else url.searchParams.delete('routes');history.replaceState(history.state,'',url);}
  }
  // On phones the details sheet covers the bottom of the map; keep routes and stops above it.
- bottomInset(fallback){if(!matchMedia('(max-width:800px)').matches)return fallback;const sheet=document.querySelector('.detail-sheet');return sheet?Math.round(sheet.getBoundingClientRect().height)+40:fallback;}
+ bottomInset(fallback){if(document.fullscreenElement||!matchMedia('(max-width:800px)').matches)return fallback;const sheet=document.querySelector('.detail-sheet');return sheet?Math.round(sheet.getBoundingClientRect().height)+40:fallback;}
  // Centre a point in the part of the map the sheet leaves visible (computed up front,
  // because a pan after an animated zoom can be lost).
  centerAbove(latlng,zoom){const inset=this.bottomInset(0);if(!inset){this.map.setView(latlng,zoom);return;}this.map.setView(this.map.unproject(this.map.project(latlng,zoom).add([0,Math.round(inset/2)]),zoom),zoom);}
@@ -108,8 +164,8 @@ export class TransitMap {
   const trips=this.data.trips.filter(t=>this.tripVisible(t)),points=trips.flatMap(t=>[...(this.data.shapes[t.shape]||[]),...t.calls.map(c=>{const stop=this.data.stops[c.stop];return [stop.lat,stop.lon];})]);
   if(this.mode==='all')points.push([42.35502,-74.71158],[42.82956,-74.16468]);
   if(this.mode!=='selected')for(const feature of this.overlays.filter(f=>this.shows(f.properties.route))){const bounds=L.geoJSON(feature).getBounds();if(bounds.isValid())points.push(bounds.getSouthWest(),bounds.getNorthEast());}
-  if(points.length)this.map.fitBounds(L.latLngBounds(points),{paddingTopLeft:[30,165],paddingBottomRight:[55,this.bottomInset(85)],maxZoom:15});
-  else if(this.mode==='selected'){const features=this.overlays.filter(f=>f.properties.route===this.selected);if(features.length)this.map.fitBounds(L.geoJSON(features).getBounds(),{paddingTopLeft:[35,180],paddingBottomRight:[60,this.bottomInset(85)],maxZoom:13});else this.map.setView(this.selected==='campus'?[42.675,-74.499]:[42.61,-74.4],this.selected==='campus'?14:10);}
+  if(points.length)this.map.fitBounds(L.latLngBounds(points),{paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(85)],maxZoom:15});
+  else if(this.mode==='selected'){const features=this.overlays.filter(f=>f.properties.route===this.selected);if(features.length)this.map.fitBounds(L.geoJSON(features).getBounds(),{paddingTopLeft:[30,36],paddingBottomRight:[76,this.bottomInset(85)],maxZoom:13});else this.map.setView(this.selected==='campus'?[42.675,-74.499]:[42.61,-74.4],this.selected==='campus'?14:10);}
   const shown=this.shownRoutes();this.setRegion(!(shown.length&&shown.every(r=>['2','2A','campus'].includes(r))));this.draw();
  }
  // One-shot "show my location". The position stays in this browser: it centres

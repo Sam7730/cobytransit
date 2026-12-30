@@ -1,6 +1,12 @@
 # Passenger usability and verification
 
-The passenger interface uses larger text, visible focus outlines, named buttons, native form controls, a skip link and a linear narrow-screen layout. Routes have text stop lists so using the map is optional. Stop details are in the document flow rather than floating over the map. Map points support Enter and Space, and include larger pointer targets. Motion preferences are respected.
+The passenger interface uses larger text, visible focus outlines, named buttons, native form controls, a skip link and a linear narrow-screen layout. Routes have text stop lists so using the map is optional. Stop details appear below the map on desktop and in an expandable sheet on phones. Map points support Enter and Space, and include larger pointer targets. Motion preferences are respected.
+
+## Map controls
+
+Scroll normally over the map to keep reading. Hold Ctrl or ⌘ while scrolling to zoom at the pointer. A trackpad pinch also works in browsers that report it as a Ctrl-wheel gesture. You can drag with a mouse, scroll the page with one finger, and use two fingers to pan or pinch. In full screen, scroll to zoom or drag with one finger.
+
+The + and − buttons follow the map as you scroll. They zoom around the visible part of the map. The folded map button fits the visible routes. When the map has keyboard focus, use the arrow keys to pan and + or − to zoom.
 
 Every imported stop can be selected as an origin or destination. The app distinguishes scheduled service, arranged service, drop-off-only records and locations without imported times. These labels describe the feed; they do not promise a bus is operating. Arranged trips are never automatically booked. Separate records are not merged just because names look similar.
 

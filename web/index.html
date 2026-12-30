@@ -47,12 +47,34 @@
 <div id="service-list" class="service-list" aria-live="polite"><p class="empty-list">Loading county services…</p></div>
 <div class="side-bottom"><svg><use href="#info"/></svg><p>Need a ride outside a fixed route?<button id="show-demand">Explore Route 5 reservations <span aria-hidden="true">→</span></button></p></div>
 </aside>
-<section class="map-area" aria-label="Transit route map"><div class="map-canvas">
-<div class="map-top"><div class="map-place"><svg><use href="#pin"/></svg><div><b id="map-place">Schoharie County</b><small>SCPT service map</small></div></div><div class="map-pills"><span class="map-tag" id="gps-badge">Checking GPS…</span><button id="basemap" aria-pressed="true" title="Street tiles are provided by OpenStreetMap">Streets <span>on</span></button></div></div>
-<div id="map-container" class="map-container" role="region" aria-label="Interactive SCPT map. Arrow keys pan; plus and minus zoom."></div>
-<div class="map-view-switch" role="group" aria-label="Map region"><button id="local-view">Cobleskill</button><button id="county-view" class="active">Schoharie County</button></div>
-<details class="map-layers"><summary>Map options</summary><div class="layer-panel"><h2>Routes & stops</h2><div class="layer-route-buttons" role="group" aria-label="Visible routes"><button id="routes-selected" aria-pressed="false">Selected</button><button id="routes-all" aria-pressed="true">All</button><button id="routes-none" aria-pressed="false">None</button></div><fieldset class="route-checklist"><legend>Show these routes</legend><div id="route-checklist"></div></fieldset><label><input id="show-stops" type="checkbox" checked> Bus stops</label><label><input id="show-county" type="checkbox" checked> County boundary</label><h2>Live buses</h2><p id="live-status" role="status">Checking live bus availability…</p><p id="live-summary"></p><button id="live-refresh" type="button">Refresh live data</button><h2>Road conditions</h2><div id="traffic-options" hidden><label><input id="traffic-flow" type="checkbox" disabled> Traffic flow</label><label><input id="traffic-incidents" type="checkbox" disabled> Incidents, roadworks & closures</label><p class="traffic-key"><span>Green: flowing</span> · Orange: slow · Red: congested</p></div><p id="traffic-status" role="status">Checking traffic availability…</p><p id="traffic-updated"></p><a href="https://511ny.org/" target="_blank" rel="noopener noreferrer">511NY traffic, cameras & road conditions →</a><p>Road coverage depends on the provider. Bus times remain scheduled, not predicted.</p></div></details><div id="map-empty" class="map-empty" hidden></div><div class="map-controls"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset-map" aria-label="Fit visible routes"><svg><use href="#map"/></svg></button><button id="locate-me" aria-label="Show my location" aria-pressed="false" title="Show my location (stays on this device)"><svg><use href="#locate"/></svg></button><button id="fullscreen-map" aria-label="Toggle full screen map" aria-pressed="false">⛶</button></div>
-<div class="map-legend"><span class="legend-line"></span> SCPT routes <span class="legend-stop"></span> Bus stop <span class="legend-reserved"></span> Reserve ahead <span class="legend-boundary"></span> County <span class="north">↑ N</span></div>
+<section class="map-area" aria-label="Transit route map">
+<div class="map-toolbar">
+ <div class="map-view-switch" role="group" aria-label="Map region">
+  <button id="local-view" aria-pressed="false">Cobleskill</button>
+  <button id="county-view" aria-label="Schoharie County" aria-pressed="true" class="active"><span>Schoharie </span>County</button>
+ </div>
+ <span class="map-tag" id="gps-badge">Checking GPS…</span>
+ <details class="map-layers">
+  <summary aria-label="Map options" title="Map options"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span>Map options</span></summary>
+  <div class="layer-panel"><button id="basemap" aria-pressed="true" title="Street tiles are provided by OpenStreetMap">Street map <span>on</span></button><h2>Routes &amp; stops</h2><div class="layer-route-buttons" role="group" aria-label="Visible routes"><button id="routes-selected" aria-pressed="false">Selected</button><button id="routes-all" aria-pressed="true">All</button><button id="routes-none" aria-pressed="false">None</button></div><fieldset class="route-checklist"><legend>Show these routes</legend><div id="route-checklist"></div></fieldset><label><input id="show-stops" type="checkbox" checked> Bus stops</label><label><input id="show-county" type="checkbox" checked> County boundary</label><h2>Live buses</h2><p id="live-status" role="status">Checking live bus availability…</p><p id="live-summary"></p><button id="live-refresh" type="button">Refresh live data</button><h2>Road conditions</h2><div id="traffic-options" hidden><label><input id="traffic-flow" type="checkbox" disabled> Traffic flow</label><label><input id="traffic-incidents" type="checkbox" disabled> Incidents, roadworks & closures</label><p class="traffic-key"><span>Green: flowing</span> · Orange: slow · Red: congested</p></div><p id="traffic-status" role="status">Checking traffic availability…</p><p id="traffic-updated"></p><a href="https://511ny.org/" target="_blank" rel="noopener noreferrer">511NY traffic, cameras & road conditions →</a><p>Road coverage depends on the provider. Bus times remain scheduled, not predicted.</p></div>
+ </details>
+ <button id="fullscreen-map" aria-label="Toggle full screen map" title="Full screen map" aria-pressed="false">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></svg>
+ </button>
+</div>
+<div class="map-canvas">
+ <div class="map-rail">
+  <div class="map-controls" role="group" aria-label="Map controls">
+   <button id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+   <button id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+   <button id="reset-map" aria-label="Fit visible routes" title="Fit visible routes"><svg aria-hidden="true"><use href="#map"/></svg></button>
+   <button id="locate-me" aria-label="Show my location" aria-pressed="false" title="Show my location (stays on this device)"><svg aria-hidden="true"><use href="#locate"/></svg></button>
+  </div>
+ </div>
+ <div id="map-container" class="map-container" role="region" aria-label="Interactive SCPT map. Arrow keys pan. Plus and minus zoom." aria-describedby="gesture-help"></div>
+ <div id="gesture-help" class="gesture-help"><span>Ctrl or ⌘ + scroll to zoom</span><span>Use two fingers to move or zoom</span><span>Scroll or pinch to zoom</span></div>
+ <div id="map-empty" class="map-empty" hidden></div>
+<div class="map-legend"><b id="map-place">Schoharie County</b><span class="legend-line"></span> SCPT routes <span class="legend-stop"></span> Bus stop <span class="legend-reserved"></span> Reserve ahead <span class="legend-boundary"></span> County <span class="north">↑ N</span></div>
 
 <div class="map-footer"><span id="geometry-note">Agency routes on OpenStreetMap</span><span>Data: 511NY · RideSCPT · US Census <a id="osm-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> <a id="traffic-credit" href="https://www.tomtom.com/copyright/" target="_blank" rel="noopener noreferrer" hidden>© TomTom</a></span></div>
 
