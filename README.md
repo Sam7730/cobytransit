@@ -6,6 +6,10 @@ The project brings information from [Schoharie County Public Transit (SCPT)](htt
 
 **This is a community project, not an official SCPT or SUNY service.** Some agency sources disagree. The app identifies known conflicts; confirm uncertain trips with SCPT at **518-234-0952**. Live bus tracking is supported by the code but needs an authorized GPS feed before real buses can appear.
 
+## Ride the Valley
+
+The homepage links to the trip planner, routes, stops and service notices. Open `/tracker.html#explore` for the map or `/tracker.html#plan` for the planner. Older shared links still open the tracker. Both homepage images are locally hosted AI-generated illustrations of the region.
+
 ## Planning for spring 2027
 
 SCPT lists **86 student dates for Route 2A** from January 19 through May 7 on its [SUNY calendar](https://ridescpt.com/index.php/suny-cobleskill), checked December 29, 2026. Select Route 2A or enter a spring date between two of its stops to see the list. These dates alone cannot confirm a departure, a cancellation, a fare or weekend Route 20 service.
@@ -235,7 +239,8 @@ The GTFS importer downloads the agency timetable feed. The service-map importer 
 
 | File or folder | What to edit or expect |
 | --- | --- |
-| `web/index.html` | Page content and structure |
+| `web/index.html` | Ride the Valley homepage |
+| `web/tracker.html` | Map, trip planner, notices and rider guide |
 | `web/assets/style.css` | Design, spacing, colors and responsive layout |
 | `web/assets/app.js` | Search, route details, timetable dialogs and rider controls |
 | `web/assets/map.js` | Map layers, stops and live markers |

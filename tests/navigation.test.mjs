@@ -82,7 +82,7 @@ test('location is requested once, only by the button module, and never leaves th
 });
 
 test('the page offers the checklist, location button and phone details sheet', async () => {
-  const html = await readFile(new URL('../web/index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../web/tracker.html', import.meta.url), 'utf8');
   assert.match(html, /id="route-checklist"/);
   assert.match(html, /id="locate-me" aria-label="Show my location" aria-pressed="false"/);
   assert.match(html, /class="detail-sheet" id="detail-sheet"><button type="button" class="sheet-toggle" id="sheet-toggle" aria-controls="detail" aria-expanded="false">/);

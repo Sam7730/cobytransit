@@ -14,7 +14,15 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base=`htt
 const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE||undefined,headless:true,args:['--no-sandbox']});
 try{
  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});await context.route('https://tile.openstreetmap.org/**',r=>r.abort());
- const page=await context.newPage(),errors=[];await page.clock.setFixedTime(new Date('2026-11-17T12:00:00Z'));page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await page.waitForSelector('.route-card');assert.equal(await page.locator('footer a[download],footer a[href*=github],footer a[href="/staff"]').count(),0);assert.equal((await page.request.get(base+'/privacy.html')).status(),200);
+ const page=await context.newPage(),errors=[];await page.clock.setFixedTime(new Date('2026-11-17T12:00:00Z'));page.on('pageerror',e=>errors.push(e.message));await page.goto(base);
+ await page.getByRole('heading',{name:'Ride the Valley'}).waitFor();
+ assert.equal(await page.locator('#map-container').count(),0);
+ await page.getByRole('link',{name:'Plan a trip'}).click();
+ await page.locator('#from option').first().waitFor({state:'attached'});
+ assert.equal(await page.locator('#planner').isVisible(),true);
+ await page.getByRole('link',{name:'CobyTransit home'}).click();
+ await page.getByRole('link',{name:'Bus map'}).click();
+ await page.waitForSelector('.route-card');assert.equal(await page.locator('footer a[download],footer a[href*=github],footer a[href="/staff"]').count(),0);assert.equal((await page.request.get(base+'/privacy.html')).status(),200);
  for(const trip of data.trips){
   await page.locator(`.route-card[aria-label^="Route ${trip.route}:"]`).click();await page.locator('#map-run-select').selectOption(trip.id);
   assert.equal(await page.locator('.run-itinerary li').count(),trip.calls.length,trip.id);
@@ -34,13 +42,13 @@ try{
  await page.getByRole('button',{name:'Explore',exact:true}).click();await page.setViewportSize({width:390,height:844});await page.locator('.saved-departure').first().click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(await page.locator('#detail h2').evaluate(e=>e===document.activeElement),true);
  await mkdir('.qa',{recursive:true});await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:'.qa/run-mobile.png',fullPage:true});
  // Preserve the earlier hosted transfer and next-service-day flows in the new interface.
- await page.goto(base+'/#plan');await page.waitForSelector('#from option',{state:'attached'});
+ await page.goto(base+'/tracker.html#plan');await page.waitForSelector('#from option',{state:'attached'});
  const stopId=name=>Object.values(data.stops).find(stop=>stop.name.includes(name)).id;
  const selectLocalTrip=async()=>{await page.locator('#from').selectOption(stopId('SUNY Cobleskill'));await page.locator('#to').selectOption(stopId('Wal-Mart Plaza'));};
  await page.locator('#from').selectOption(stopId('Granite'));await page.locator('#to').selectOption(stopId('Middleburgh Library'));
  await page.locator('#travel-date').fill('2026-11-18');await page.locator('#travel-time').fill('08:00');await page.locator('#planner button[type=submit]').click();await page.waitForSelector('.transfer-card');
  assert.match(await page.locator('.transfer-card').first().textContent(),/change at/);await page.getByRole('button',{name:'Map first bus',exact:true}).first().click();await page.waitForSelector('.journey-summary');
- await page.goto(base+'/#plan');await page.waitForSelector('#from option',{state:'attached'});await selectLocalTrip();await page.locator('#travel-date').fill('2026-11-10');await page.locator('#travel-time').fill('23:59');await page.locator('#planner button[type=submit]').click();
+ await page.goto(base+'/tracker.html#plan');await page.waitForSelector('#from option',{state:'attached'});await selectLocalTrip();await page.locator('#travel-date').fill('2026-11-10');await page.locator('#travel-time').fill('23:59');await page.locator('#planner button[type=submit]').click();
  assert.ok(await page.getByRole('button',{name:'Try the next service date: 2026-11-12',exact:true}).isVisible());
  // An uncovered student date gives useful contacts, never a fictional journey.
  await page.setViewportSize({width:360,height:780});
@@ -59,7 +67,7 @@ try{
  const staff=await context.newPage();staff.on('pageerror',e=>errors.push(e.message));await staff.goto(base+'/staff');await staff.locator('#staff-token').fill(token);await staff.locator('#staff-login button').click();await staff.waitForSelector('#staff-panel:not([hidden])');
  await staff.locator('#alert-title').fill('Test cancellation <img src=x onerror=alert(1)>');await staff.locator('#alert-body').fill('Fixture only: both local routes cancelled for this test.');await staff.locator('#alert-type').selectOption('cancellation');for(const id of ['2','2A'])await staff.locator(`#alert-routes input[value="${id}"]`).check();await staff.locator('#alert-start').fill('2026-11-17');await staff.locator('#alert-end').fill('2026-11-17');await staff.locator('#preview-alert').click();assert.equal(await staff.locator('#alert-preview img').count(),0);await staff.locator('#confirm-alert').check();await staff.locator('#alert-editor button[type=submit]').click();await staff.waitForFunction(()=>document.getElementById('staff-message').textContent.startsWith('Published.'));
  assert.equal(await staff.evaluate(()=>JSON.stringify(localStorage).includes('browser-test-only')),false);assert.equal(await staff.locator('#staff-token').inputValue(),'');
- await page.goto(base+'/#plan');
+ await page.goto(base+'/tracker.html#plan');
  // Navigating to a hash can reuse the same document. Reload to check startup reads
  // of the cancellation published by the separate staff tab.
  const alertsRead=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/alerts'&&r.ok());
