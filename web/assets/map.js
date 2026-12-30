@@ -45,6 +45,10 @@ export class TransitMap {
  setupMapControls(){
   const map=this.map, surface=map.getContainer(), area=document.querySelector('.map-area');
   const full=()=>document.fullscreenElement===area;
+  // Leave space for the phone's stop details while the zoom rail is sticky.
+  new ResizeObserver(([entry])=>{
+   area.style.setProperty('--sheet-offset',(entry.target.offsetHeight+36)+'px');
+  }).observe($('detail-sheet'));
   // Enable Leaflet's own cursor-centred wheel handler only for intentional zoom.
   // Capture runs before Leaflet's bubble listener, including on the first tick.
   surface.addEventListener('wheel',event=>{
@@ -76,6 +80,7 @@ export class TransitMap {
   map.on('zoomend',sync);
   sync();
   const layers=area.querySelector('.map-layers');
+  map.on('dragstart',()=>layers.open=false);
   document.addEventListener('pointerdown',event=>{
    if(layers.open&&!layers.contains(event.target))layers.open=false;
   });
@@ -217,7 +222,7 @@ export class TransitMap {
    marker.bindPopup(popup(`Bus ${v.label} · Route ${v.routeId}`,[`GPS measured ${new Date(v.timestamp*1000).toLocaleTimeString('en-US',{timeZone:'America/New_York'})} ET · ${Math.max(0,Math.floor(Date.now()/1000-v.timestamp))} seconds ago`,'Location only. Use the timetable for scheduled departures; no live arrival prediction is provided.']));
   }
   if(this.vehicles.length&&!fresh.length)$('live-status').textContent='GPS positions expired · waiting for fresh data';
-  $('gps-badge').textContent=fresh.length?`${fresh.length} live buses`:'Scheduled times';
+  $('gps-badge').textContent=fresh.length?`${fresh.length} live ${fresh.length===1?'bus':'buses'}`:'Scheduled times';
   $('gps-badge').dataset.live=String(fresh.length>0);
   $('live-summary').textContent=fresh.length?`${visible.length} buses shown for your route filter. GPS expires after 90 seconds.${this.activeTrip?' Vehicles are matched to the route, not this specific run.':''}`:'No current bus positions to display.';
  }

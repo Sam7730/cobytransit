@@ -5,7 +5,7 @@
 <meta name="description" content="Find SCPT routes, stops, fares and reservation services across Schoharie County. Plan your trip with CobyTransit, an independent transit guide.">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self'; manifest-src 'self'">
-<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#123f33"><title>CobyTransit — Schoharie County, connected.</title>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#123f33"><title>CobyTransit — Schoharie County bus map</title>
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./assets/vendor/leaflet.css"><link rel="stylesheet" href="./assets/style.css?v=2.3.0"><script type="module" src="./assets/app.js?v=2.3.0"></script>
 </head><body>
 <a class="skip" href="#workspace">Skip to transit explorer</a>
@@ -31,15 +31,18 @@
 <main id="workspace" tabindex="-1">
 <noscript>Visit <a href="https://ridescpt.com/">RideSCPT</a> for official schedules or call 518-234-0952. The interactive map requires JavaScript.</noscript>
 <section id="explore-heading" class="explore-heading" aria-labelledby="explore-title">
-<div><p class="eyebrow"><span class="status-dot"></span> YOUR INDEPENDENT TRANSIT GUIDE</p><h1 id="explore-title">Schoharie County,<br> <em>connected.</em></h1><p>From campus to community. Find your route, explore your stops,<br class="desktop-break"> and plan a little further.</p></div>
-<div class="hero-tools"><button class="primary" data-view="plan">Plan my trip <svg><use href="#arrow"/></svg></button><button class="text-button" id="browse-county">Explore all county services <span aria-hidden="true">→</span></button><p>Published schedules. Clear information.<br>Plan your outward and return trips.</p></div>
+<h1 id="explore-title">Schoharie County <em>bus map</em></h1>
+<div class="hero-tools">
+ <button class="text-button" id="browse-county">County services <span aria-hidden="true">↓</span></button>
+ <button class="primary" data-view="plan">Plan my trip <svg><use href="#arrow"/></svg></button>
+</div>
 </section>
 <div id="freshness-banner" class="freshness-banner" role="status"><svg aria-hidden="true"><use href="#info"/></svg><span id="freshness-text">Checking schedule freshness…</span><button data-view="notices">Check notices <span aria-hidden="true">→</span></button></div>
 <p id="service-alert-status" class="alert-status" role="status">Checking current service notices…</p><section id="saved-home" class="saved-home" aria-labelledby="saved-title" hidden><h2 id="saved-title">Your stops, ready to go.</h2><p>Upcoming scheduled departures · Eastern Time · saved on this device</p><div id="saved-home-list" class="saved-home-list"></div></section>
 <div id="explorer" class="explorer">
 <div class="mobile-explorer-switch" role="group" aria-label="Mobile explorer view"><button type="button" id="show-map" aria-pressed="true">Map</button><button type="button" id="show-list" aria-pressed="false">Route & stop list</button></div>
 <aside class="sidebar" aria-label="Transit services">
-<div class="side-intro"><div class="eyebrow">FIND YOUR CONNECTION</div><h2>Where will you go?</h2><p>Local routes. County-wide possibilities.</p></div>
+<div class="side-intro"><h2>Routes &amp; stops</h2></div>
 <div class="side-tabs" role="group" aria-label="Explorer mode"><button class="active" data-side="routes" aria-pressed="true">Routes</button><button data-side="stops" aria-pressed="false">Stops</button><button data-side="saved" aria-pressed="false"><svg><use href="#star"/></svg>Saved</button></div>
 <div class="searchbox"><button id="run-search" aria-label="Search routes and stops"><svg><use href="#search-icon"/></svg></button><input id="search" type="search" maxlength="100" aria-label="Search routes or stops" placeholder="Route, town or destination"><kbd>/</kbd></div>
 <div class="filters" id="filters" role="group" aria-label="Service category"><button data-filter="all" class="active" aria-pressed="true">All</button><button data-filter="local" aria-pressed="false">Local</button><button data-filter="regional" aria-pressed="false">Regional</button><button data-filter="campus" aria-pressed="false">Campus</button></div>
