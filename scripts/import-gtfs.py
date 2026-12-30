@@ -36,7 +36,9 @@ for t in table('trips.txt'):
     trips.append({'id':t['trip_id'],'route':routes[t['route_id']],'service':t['service_id'],'shape':t['shape_id'],'calls':cs})
 cal={r['service_id']:{'start':r['start_date'],'end':r['end_date'],'days':[i for i,d in enumerate(['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) if r[d]=='1']} for r in table('calendar.txt')}
 exceptions=table('calendar_dates.txt')
-d={'meta':{'retrieved':datetime.now(ZoneInfo('America/New_York')).date().isoformat(),'timezone':'America/New_York','feedUrl':URL,'sha256':hashlib.sha256(raw).hexdigest(),'validUntil':max(c['end'] for c in cal.values())[:4]+'-'+max(c['end'] for c in cal.values())[4:6]+'-'+max(c['end'] for c in cal.values())[6:8],'corrections':corrections},'stops':stops,'shapes':shapes,'trips':trips,'calendar':cal,'exceptions':exceptions}
+# Match validateSnapshot when a special service day extends the regular calendar.
+last_day=max([c['end'] for c in cal.values()]+[e['date'] for e in exceptions if e['exception_type']=='1'])
+d={'meta':{'retrieved':datetime.now(ZoneInfo('America/New_York')).date().isoformat(),'timezone':'America/New_York','feedUrl':URL,'sha256':hashlib.sha256(raw).hexdigest(),'validUntil':last_day[:4]+'-'+last_day[4:6]+'-'+last_day[6:8],'corrections':corrections},'stops':stops,'shapes':shapes,'trips':trips,'calendar':cal,'exceptions':exceptions}
 # Reviewed overrides apply only to the exact archive audited against RideSCPT.
 # A changed upstream archive must be reviewed, not silently patched with old calls.
 review=json.loads((ROOT/'data/reviewed-corrections.json').read_text())

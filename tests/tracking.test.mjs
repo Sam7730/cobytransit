@@ -79,6 +79,7 @@ test("GPS rejects future/old/out-of-region/inaccurate coordinates and never acce
 test("assigned positions publish safely, persist across store instances and replacement removes old bus", async (t) => {
   const { call, dir, env } = await setup(t);
   assert.equal((await call("/api/gps", sample(), deviceA)).status, 202);
+  assert.equal((await (await call("/api/vehicles")).json()).status, "empty");
   assert.equal((await (await call("/api/vehicles")).json()).vehicles.length, 0);
   assert.equal(
     (
@@ -145,7 +146,7 @@ test("freshness uses measurement time, not the time the server received a report
   );
   assert.equal(
     publicPosition(
-      { ...sample(), measuredAt: new Date(now - 91000).toISOString() },
+      { ...sample(), measuredAt: new Date(now - 90001).toISOString() },
       now,
     ).state,
     "stale",
@@ -167,6 +168,7 @@ test("freshness uses measurement time, not the time the server received a report
     { routeId: "2", vehicleId: "bus-01", expectedRevision: "initial" },
     dispatcher,
   );
+  assert.equal((await (await call("/api/vehicles")).json()).status, "stale");
   assert.equal(
     (await (await call("/api/vehicles")).json()).vehicles[0].state,
     "stale",

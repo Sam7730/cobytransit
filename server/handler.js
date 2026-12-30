@@ -75,5 +75,5 @@ export default {async fetch(request,env={}){
   if(pathname==='/driver.html'||pathname==='/index.html')extra['Permissions-Policy']=SECURITY_HEADERS['Permissions-Policy'].replace('geolocation=()','geolocation=(self)');
   if(pathname.endsWith('.zip'))extra['Content-Disposition']='attachment; filename="cobytransit-source.zip"';
   return response(request.method==='HEAD'?null:body,200,asset.type,extra);
- }catch(error){console.error('CobyTransit request failure',stage,error?.name,String(error?.message||'').slice(0,200));return json({error:'Service unavailable; consult ridescpt.com or call 518-234-0952'},503);}
+ }catch(error){console.error('CobyTransit request failure',stage,error?.name);return json({error:'Service unavailable; consult ridescpt.com or call 518-234-0952'},503);}
 }};

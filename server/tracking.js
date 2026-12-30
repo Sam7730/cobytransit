@@ -65,11 +65,9 @@ async function writeStored(bucket, key, value, etag) {
 }
 export function publicPosition(position, now = Date.now()) {
   if (!position) return null;
-  const ageSeconds = Math.max(
-    0,
-    Math.floor((now - Date.parse(position.measuredAt)) / 1000),
-  );
-  if (!Number.isFinite(ageSeconds) || ageSeconds > 900) return null;
+  const ageMs = now - Date.parse(position.measuredAt);
+  const ageSeconds = Math.max(0, Math.floor(ageMs / 1000));
+  if (!Number.isFinite(ageSeconds) || ageMs > 900000) return null;
   return {
     vehicleId: position.vehicleId,
     latitude: position.latitude,
@@ -77,7 +75,7 @@ export function publicPosition(position, now = Date.now()) {
     accuracy: position.accuracy,
     measuredAt: position.measuredAt,
     ageSeconds,
-    state: ageSeconds > 90 ? "stale" : "live",
+    state: ageMs > 90000 ? "stale" : "live",
   };
 }
 export function validatePosition(input, now = Date.now()) {
@@ -276,9 +274,14 @@ export async function trackingApi(request, env, json, boundedBody) {
       return position ? [{ ...position, routeId, id:position.vehicleId, label:position.vehicleId, lat:position.latitude, lon:position.longitude, timestamp:Date.parse(position.measuredAt)/1000 }] : [];
     },
   );
+  const fresh = vehicles.filter(v => v.state === 'live').length;
   return json({
     configured: true,
-    connected: true, status:'live', message:vehicles.length?'Authorized device reports; only readings under 90 seconds appear on the passenger map.':'No assigned vehicles have recent GPS reports.',
+    connected: true,
+    status: fresh ? 'live' : vehicles.length ? 'stale' : 'empty',
+    message: fresh ? 'Showing authorized GPS readings from the last 90 seconds.'
+      : vehicles.length ? 'Waiting for fresh GPS readings.'
+      : 'No assigned vehicles have recent GPS reports.',
     generatedAt: new Date().toISOString(),
     staleAfterSeconds: 90,
     vehicles,

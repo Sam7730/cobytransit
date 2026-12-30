@@ -14,6 +14,12 @@ test('optimistic update guard rejects stale writer revisions before fetching ups
 test('offline caching requires opt-in, excludes write/cross-origin requests and marks fallback data',async()=>{const script=await readFile(new URL('../web/service-worker.js',import.meta.url),'utf8'),events={},saved=new Map();let network=true,responded=false;
  const cache={put:async(k,r)=>saved.set(new URL(k,'https://coby.example').pathname,r.clone()),match:async k=>saved.get(new URL(k,'https://coby.example').pathname)?.clone()},caches={keys:async()=>saved.size?['cobytransit-offline-v2.3.0']:[],open:async()=>cache,delete:async()=>{saved.clear();}};
  const context={URL,Response,Headers,Request,AbortSignal,Uint8Array,caches,fetch:async()=>{if(!network)throw Error('offline');return new Response('snapshot',{headers:{'X-CobyTransit-App':'1'}});},self:{location:{origin:'https://coby.example'},addEventListener:(n,fn)=>events[n]=fn,skipWaiting:async()=>{},clients:{claim:async()=>{}}}};vm.runInNewContext(script,context);
+ network=false;
+ let miss,opened=0;const original=caches.open;
+ caches.open=async()=>{opened++;return original();};
+ events.fetch({request:new Request('https://coby.example/api/snapshot'),respondWith:p=>miss=p});
+ assert.equal((await miss).status,503);assert.equal(opened,0);
+ caches.open=original;network=true;
  assert.equal(saved.size,0);let done;events.message({data:{type:'SAVE_OFFLINE'},ports:[{postMessage:r=>assert.ok(r.ok)}],waitUntil:p=>done=p});await done;assert.ok(saved.has('/api/snapshot'));assert.ok(!saved.has('/api/status'));network=false;let result;events.fetch({request:new Request('https://coby.example/api/snapshot'),respondWith:p=>result=p});const r=await result;assert.equal(r.headers.get('X-CobyTransit-Offline'),'1');assert.equal(await r.text(),'snapshot');
  for(const req of [new Request('https://evil.example/'),new Request('https://coby.example/api/snapshot',{method:'POST'}),new Request('https://coby.example/signin-with-chatgpt'),new Request('https://coby.example/api/alerts'),new Request('https://coby.example/api/admin/alerts'),new Request('https://coby.example/staff')]){events.fetch({request:req,respondWith:()=>responded=true});assert.equal(responded,false);}
  events.message({data:{type:'CLEAR_OFFLINE'},ports:[{postMessage:r=>assert.ok(r.ok)}],waitUntil:p=>done=p});await done;assert.equal(saved.size,0);
