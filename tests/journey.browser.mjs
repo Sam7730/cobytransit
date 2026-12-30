@@ -20,9 +20,38 @@ try{
  await page.getByRole('link',{name:'Plan a trip'}).click();
  await page.locator('#from option').first().waitFor({state:'attached'});
  assert.equal(await page.locator('#planner').isVisible(),true);
- await page.getByRole('link',{name:'CobyTransit home'}).click();
+ // Check the actual form and hero at each layout breakpoint. Return fields
+ // must fit without horizontal scrolling, including native date inputs.
+ const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,page.url());
+ await page.locator('#include-return').check();
+ for(const width of [320,375,390,768,1024,1280]){
+  await page.setViewportSize({width,height:844});
+  await noOverflow();
+  const hero=page.locator('#plan-view .valley-hero');
+  assert.ok(await hero.evaluate(node=>getComputedStyle(node).backgroundImage.includes('valley.webp')&&node.offsetHeight>=innerHeight-1));
+  assert.ok(await page.locator('#return-fields').isVisible());
+  assert.ok(await page.locator('#planner button[type=submit]').isVisible());
+ }
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('#swap').click();
+ assert.equal(await page.locator('#from').inputValue(),'364278');
+ await page.getByRole('button',{name:'Menu',exact:true}).click();
+ await page.getByRole('button',{name:/^Notices/}).click();
+ await page.getByRole('button',{name:'Read notices'}).click();
+ await noOverflow();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'notices-content');
+ await page.getByRole('button',{name:'Menu',exact:true}).click();
+ await page.getByRole('button',{name:'Rider guide'}).click();
+ await page.getByRole('button',{name:'Explore the guide'}).click();
+ await noOverflow();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'about-content');
+ await page.getByRole('link',{name:'Privacy',exact:true}).click();
+ await page.getByRole('link',{name:'Read the policy'}).click();
+ await noOverflow();
+ await page.setViewportSize({width:1440,height:1000});
+ await page.locator('header .brand').click();
  await page.getByRole('link',{name:'Bus map'}).click();
- await page.waitForSelector('.route-card');assert.equal(await page.locator('footer a[download],footer a[href*=github],footer a[href="/staff"]').count(),0);assert.equal((await page.request.get(base+'/privacy.html')).status(),200);
+ await page.waitForSelector('.route-card');assert.equal(await page.locator('body.valley').count(),0);assert.equal(await page.locator('footer a[download],footer a[href*=github],footer a[href="/staff"]').count(),0);assert.equal((await page.request.get(base+'/privacy.html')).status(),200);
  for(const trip of data.trips){
   await page.locator(`.route-card[aria-label^="Route ${trip.route}:"]`).click();await page.locator('#map-run-select').selectOption(trip.id);
   assert.equal(await page.locator('.run-itinerary li').count(),trip.calls.length,trip.id);
@@ -37,6 +66,11 @@ try{
  await page.getByRole('button',{name:'Plan a trip',exact:true}).first().click();
  await page.locator('#travel-date').fill('2026-11-17');await page.locator('#travel-time').fill('08:00');await page.locator('#include-return').check();await page.locator('#return-time').fill('12:00');await page.locator('#planner button[type=submit]').click();await page.waitForSelector('.result-card');
  await page.getByRole('button',{name:'View this trip on the map',exact:true}).first().click();assert.match(await page.locator('.journey-summary').textContent(),/BOARD:.*GET OFF:/);assert.equal(await page.locator('.journey-stop').count(),2);
+ await page.getByRole('button',{name:'Back to trip options'}).click();
+ assert.equal(await page.locator('#journeys').isVisible(),true);
+ await page.locator('#journeys [data-jump]').click();
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'from');
+ await page.getByRole('button',{name:'View this trip on the map',exact:true}).first().click();
  await page.locator('.journey-stop .schedule-link').first().click();await page.getByRole('button',{name:'☆ Save stop',exact:true}).click();assert.equal(await page.locator('#saved-home').isVisible(),true);assert.ok(await page.locator('.saved-departure').count()>0);
  await page.getByRole('button',{name:'Rider guide',exact:true}).click();await page.locator('summary').filter({hasText:'Report a website problem'}).click();await page.locator('#report-problem').click();await page.locator('#report-text').fill('The sign appears to be missing.');await page.locator('#prepare-report').click();const issue=new URL(await page.locator('#report-link').getAttribute('href'));assert.equal(issue.origin,'https://github.com');assert.match(issue.searchParams.get('body'),/Snapshot:/);assert.ok(!issue.href.includes(token));await page.locator('#close-report').click();
  await page.getByRole('button',{name:'Explore',exact:true}).click();await page.setViewportSize({width:390,height:844});await page.locator('.saved-departure').first().click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(await page.locator('#detail h2').evaluate(e=>e===document.activeElement),true);
