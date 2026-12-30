@@ -284,7 +284,8 @@ test("removed device credentials immediately remove its position from passenger 
 test("only the GPS device page and the passenger page receive geolocation permission", async () => {
   const env = {
     LOCAL_ASSET_CONTENTS: {
-      "/index.html": { body: "<title>Passenger</title>", type: "text/html" },
+      "/index.html": { body: "<title>Home</title>", type: "text/html" },
+      "/tracker.html": { body: "<title>Passenger</title>", type: "text/html" },
       "/driver.html": { body: "<title>Device</title>", type: "text/html" },
       "/operations.html": {
         body: "<title>Operations</title>",
@@ -294,7 +295,7 @@ test("only the GPS device page and the passenger page receive geolocation permis
     },
   };
   // The passenger page needs it only for the one-shot "Show my location" button.
-  const allowed = { "/": true, "/index.html": true, "/driver.html": true, "/operations.html": false, "/staff": false };
+  const allowed = { "/": false, "/index.html": false, "/tracker.html": true, "/driver.html": true, "/operations.html": false, "/staff": false };
   for (const [page, allow] of Object.entries(allowed)) {
     const r = await handler.fetch(new Request(`https://transit.example${page}`), env);
     assert.match(

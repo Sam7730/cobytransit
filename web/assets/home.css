@@ -1,0 +1,80 @@
+:root {
+  --paper:#fbf8f1; --ink:#1e3028;
+  --gutter:clamp(22px,4vw,90px); --line:#c6c6b9;
+}
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--paper); font:19px/1.5 Georgia,'Times New Roman',serif }
+a { color:inherit; text-decoration:none }
+a:hover,.under { text-decoration:underline; text-underline-offset:5px }
+:focus-visible { outline:3px solid #ef873d; outline-offset:5px }
+.skip { position:fixed; top:-100px; left:12px; z-index:4; padding:12px; background:white }
+.skip:focus { top:12px }
+.hero {
+  min-height:100vh; min-height:100svh; display:grid; grid-template-rows:auto 1fr auto;
+  color:white;
+  background:linear-gradient(180deg,#0d110e99,#0a110e2b 24%,#09120e50 50%,#0001 77%,#0a0d08bd),
+             #24382b url(valley.webp) 58% center/cover no-repeat;
+}
+header,.base,nav,footer,.base a { display:flex; align-items:center }
+header,.base { justify-content:space-between; padding:clamp(22px,4vh,55px) var(--gutter) }
+header { position:relative; z-index:2 }
+.brand { font-size:clamp(28px,2.45vw,48px); letter-spacing:-.045em; line-height:1.1 }
+nav { gap:clamp(20px,2.4vw,50px); font-size:clamp(18px,1.45vw,28px) }
+#toggle { display:none; font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:8px 0 }
+.intro { align-self:center; text-align:center; padding:5vh var(--gutter) 10vh }
+h1,h2,p { margin:0; font-weight:400; text-wrap:balance }
+h1 { font-size:clamp(60px,6.2vw,138px); line-height:1.02; letter-spacing:-.045em }
+.intro p { font-size:clamp(21px,1.8vw,38px); margin:clamp(20px,2.2vw,42px) 0; line-height:1.45 }
+.cta {
+  display:inline-block; background:#fa9151; color:#321d10; font-size:18px; font-weight:600;
+  min-width:clamp(218px,18vw,330px); padding:19px 30px;
+}
+.cta:hover { background:#ffae76; text-decoration:none }
+.base { font-size:17px; gap:10px; padding-block:20px 28px }
+.label { font:600 12px/1.45 Arial,sans-serif; text-transform:uppercase; letter-spacing:.15em }
+.base a { gap:13px; min-height:44px; white-space:nowrap }
+.spread { display:grid; grid-template-columns:1fr 1fr; gap:7vw; padding:clamp(80px,9vw,175px) var(--gutter) }
+#routes { background:white }
+h2 { font-size:clamp(44px,4.4vw,92px); line-height:1.08; letter-spacing:-.046em; margin:23px 0 28px }
+.rows a {
+  display:flex; gap:16px; align-items:center; padding:22px 0; border-bottom:1px solid var(--line);
+  font-size:clamp(20px,1.85vw,34px); letter-spacing:-.015em; overflow-wrap:anywhere;
+}
+.rows a:first-child { border-top:1px solid var(--line) }
+.rows a::after { content:'↗'; margin-left:auto }
+.rows span { font:600 13px/1.4 Arial,sans-serif; width:80px; flex-shrink:0 }
+#stops { align-items:center }
+#stops p { max-width:27em; margin-bottom:36px }
+.photo { align-self:stretch; background:#354133 url(village.webp) 25% center/cover }
+footer { background:var(--ink); color:var(--paper); padding:65px var(--gutter); justify-content:space-between; gap:40px; flex-wrap:wrap }
+footer small { width:100%; font:14px/1.6 Arial,sans-serif }
+@media(max-width:950px) {
+  nav { gap:17px }
+  .rows span { width:62px }
+  .spread { gap:4vw }
+}
+@media(max-width:760px) {
+  header { padding-block:17px; flex-wrap:wrap }
+  .hero { background-position:83% center }
+  #toggle:not([hidden]) { display:block; font-size:18px }
+  #toggle:not([hidden])[aria-expanded=false] + nav { display:none }
+  #links { display:grid; width:100%; gap:0; padding:15px 24px; color:var(--ink); background:var(--paper); box-shadow:0 12px 28px #0002 }
+  #toggle[aria-expanded=true] + nav { position:absolute; top:100%; left:var(--gutter); width:calc(100% - 2 * var(--gutter)) }
+  #links a { padding:13px 0; border-bottom:1px solid var(--line) }
+  #links a:last-child { border:0 }
+  .intro { padding:48px var(--gutter) max(15svh,85px) }
+  h1 { font-size:clamp(44px,12.8vw,74px) }
+  .intro p { font-size:20px; max-width:21em; margin:20px auto 24px }
+  .cta { font-size:17px; padding:15px 25px; min-width:190px }
+  .base { padding-block:12px 20px; font-size:15px }
+  .base .label { font-size:10px; max-width:14em }
+  .base a { gap:7px }
+  .spread { grid-template-columns:1fr; gap:42px; padding-block:60px }
+  #stops { padding-top:0 }
+  .photo { height:45svh; margin-inline:calc(-1 * var(--gutter)) }
+  footer { display:grid; gap:24px; padding-block:40px }
+  footer nav { display:grid; justify-items:start }
+  .rows a { gap:10px }
+}
+@media(max-width:370px) { .rows a { font-size:18px } }
+@media(prefers-reduced-motion:no-preference) { html { scroll-behavior:smooth } }

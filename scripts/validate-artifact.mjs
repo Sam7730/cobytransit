@@ -25,6 +25,12 @@ assert.equal(
 // Verify the generated Worker includes the map runtime and binary vendor assets,
 // and that its live API imports survive source embedding.
 for (const [asset, type] of [
+  ['/', 'text/html'],
+  ['/tracker.html', 'text/html'],
+  ['/assets/home.css', 'text/css'],
+  ['/assets/home.js', 'text/javascript'],
+  ['/assets/valley.webp', 'image/webp'],
+  ['/assets/village.webp', 'image/webp'],
   ['/assets/vendor/leaflet.js', 'text/javascript'],
   ['/assets/vendor/leaflet.css', 'text/css'],
   ['/assets/vendor/images/marker-icon.png', 'image/png'],
@@ -44,6 +50,7 @@ for (const [asset, type] of [
   assert.ok(response.headers.get('Content-Type').startsWith(type), asset);
   const bytes = new Uint8Array(await response.arrayBuffer());
   assert.ok(bytes.length > 0, asset);
+  if (type === 'image/webp') assert.equal(String.fromCharCode(...bytes.slice(8, 12)), 'WEBP');
   if (type === 'image/png') assert.deepEqual([...bytes.slice(0, 4)], [137, 80, 78, 71]);
 }
 for (const path of ['/api/vehicles', '/api/traffic']) {

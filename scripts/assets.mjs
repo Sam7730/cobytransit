@@ -2,6 +2,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 const types = {
+  ".webp": "image/webp",
   ".png": "image/png",
   ".zip": "application/zip",
   ".html": "text/html; charset=utf-8",
@@ -13,7 +14,7 @@ const types = {
   ".md": "text/plain; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
 };
-export async function loadAssets(root = process.cwd()) {
+export async function loadWebAssets(root = process.cwd()) {
   const assets = {};
   async function walk(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -28,12 +29,17 @@ export async function loadAssets(root = process.cwd()) {
               .join("/")
         ] = {
           type: types[path.extname(file)],
-          body: (await readFile(file)).toString(/\.(png|zip)$/.test(file)?"base64":"utf8"),
-          base64:/\.(png|zip)$/.test(file),
+          body: (await readFile(file)).toString(/\.(png|webp|zip)$/.test(file)?"base64":"utf8"),
+          base64:/\.(png|webp|zip)$/.test(file),
         };
     }
   }
   await walk(path.join(root, "web"));
+  return assets;
+}
+
+export async function loadAssets(root = process.cwd()) {
+  const assets = await loadWebAssets(root);
   for (const file of [
     "SECURITY.md",
     "LICENSE",
