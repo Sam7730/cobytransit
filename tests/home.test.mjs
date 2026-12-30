@@ -70,3 +70,17 @@ test('all screens ship the Ride the Valley theme with working section targets', 
   assert.match(tracker,/id="explore-heading" class="valley-hero"/);
   assert.match(tracker,/id="view-bus-map" class="valley-action"/);
 });
+
+test('rider and staff reference links stay on themed pages, including nested GPS guides',()=>{
+  for(const file of ['route-audit','staff-setup','gps-setup','live-tracking','device-tracking']){
+    const page=assets['/'+file+'.html'].body;
+    assert.match(page,/<body class="valley">/);
+    assert.match(page,/class="valley-hero"/);
+    assert.match(page,/<article class="valley-body" id="article"/);
+    for(const [,href] of page.matchAll(/href="(\/[^"]+\.html)"/g))assert.ok(assets[href],href);
+    assert.doesNotMatch(page,/href="[^"]*\.md"/);
+  }
+  assert.match(assets['/route-audit.html'].body,/<table>.*Service/);
+  assert.match(assets['/staff-setup.html'].body,/<pre><code>/);
+  assert.match(tracker,/href=".\/route-audit.html"/);
+});

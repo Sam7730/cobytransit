@@ -88,7 +88,7 @@ function renderRoute(){
  if(ts.length)actions.append(button('Plan a trip','secondary',()=>switchView('plan')));
  head.append(badge(r),copy,actions);
  const bottom=el('div','detail-bottom');bottom.append(el('b','',r.days),el('span','',`${r.fare}${['1','2','2A','3'].includes(r.id)?' one-way':' published fare'}`),el('span','',ts.length?`${ts.length} timetable runs`:info.reservation?'Reserve with dispatch':'Separate campus service'),link('Official route →',routeUrl(r)));
- card.append(head,bottom,el('p','detail-note',r.note));const routeAlerts=el('div');routeAlerts.id='route-operational-alerts';card.append(routeAlerts);if(ts.length)renderTripPicker(card,ts);renderRouteAlerts();if(r.reviewNote){const review=el('div','reservation-details');review.append(el('b','','Source check · November 16'),el('p','',r.reviewNote),link('Route-by-route audit →','./ROUTE_AUDIT.md'));card.append(review);}
+ card.append(head,bottom,el('p','detail-note',r.note));const routeAlerts=el('div');routeAlerts.id='route-operational-alerts';card.append(routeAlerts);if(ts.length)renderTripPicker(card,ts);renderRouteAlerts();if(r.reviewNote){const review=el('div','reservation-details');review.append(el('b','','Source check · November 16'),el('p','',r.reviewNote),link('Route-by-route audit →','./route-audit.html'));card.append(review);}
  if(info.notes){const details=el('div','reservation-details');for(const note of info.notes)details.append(el('p','',note));card.append(details);}
  const tools=el('div','detail-tools');tools.append(button('Share this route →','schedule-link',shareSelection));card.append(tools);
  if(ts.length){const details=el('details','route-stops'),summary=el('summary','',`Explore stops on Route ${r.id}`),list=el('ol','route-stop-list');

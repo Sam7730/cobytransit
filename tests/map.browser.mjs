@@ -33,6 +33,7 @@ await page.locator('.route-stops summary').click();await page.locator('.route-st
 assert.equal(await page.locator('#departure-board').isVisible(),true);
 await page.getByRole('button',{name:'Share this stop →',exact:true}).click();const shareUrl=await page.locator('#share-url').inputValue();assert.ok(new URL(shareUrl).searchParams.get('stop'));await page.locator('#close-share').click();
 const stopTitle=await page.locator('#detail h2').textContent();await page.goto(shareUrl);await page.waitForSelector('#departure-board');assert.equal(await page.locator('#detail h2').textContent(),stopTitle);
+assert.equal(await page.locator('#map-container').getAttribute('data-zoom'),'16');
 assert.ok(await page.locator('#explorer').evaluate(el=>Math.abs(el.getBoundingClientRect().top)<2));
 await page.locator('#county-view').click();await page.waitForFunction(()=>!document.getElementById('show-county').disabled);assert.equal(await page.locator('[aria-label^="Agency map area:"]').count(),10);assert.equal(await page.locator('[aria-label^="Agency map location:"]').count(),12);
 // Inspect every published run through the actual timetable UI.
@@ -148,6 +149,11 @@ await phone.locator('#map-gestures').tap();
 assert.equal(await touchAction(),'none');
 await phone.locator('#map-gestures').tap();
 assert.equal(await touchAction(),'pan-y');
+await phone.goto(new URL('/tracker.html?stop=364286#explore',base).href);
+await phone.waitForSelector('#departure-board');
+assert.match(await phone.locator('#detail h2').textContent(),/Knapp Circle/);
+assert.equal(await zoom(phone),16);
+assert.ok(await phone.locator('#explorer').evaluate(el=>Math.abs(el.getBoundingClientRect().top)<2));
 await phone.close();
 console.log('PASS: wheel scrolling, sticky zoom controls, modifier zoom, full screen, one-finger scroll and pinch zoom.');
 assert.deepEqual(errors,[]);console.log('PASS: all 23 timetables, uncertainty/coordinate notes, mobile layout and live-data failure paths.');await browser.close();
