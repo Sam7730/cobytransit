@@ -28,6 +28,7 @@ for (const [asset, type] of [
   ['/', 'text/html'],
   ['/tracker.html', 'text/html'],
   ['/assets/home.css', 'text/css'],
+  ['/assets/valley.css', 'text/css'],
   ['/assets/home.js', 'text/javascript'],
   ['/assets/valley.webp', 'image/webp'],
   ['/assets/village.webp', 'image/webp'],

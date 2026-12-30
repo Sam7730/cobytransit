@@ -1,0 +1,261 @@
+/* Ride the Valley. The tracker removes this class for its map workspace. */
+.valley {
+  --ink:#1e3028; --green:#234d38; --paper:#fbf8f1; --muted:#47584e;
+  --line:#cbcbbf; --orange:#fa9151; --gutter:clamp(22px,4vw,90px);
+  background:var(--paper); color:var(--ink); font:19px/1.5 Georgia,'Times New Roman',serif;
+  font-synthesis:weight;
+}
+.valley :is(button,input,textarea,select) { font-family:inherit }
+.valley :focus-visible { outline-color:#d16828 }
+.valley :is(.page-view,.valley-body,#journeys):focus { outline:none }
+.valley .header {
+  position:absolute; inset:0 0 auto; z-index:4; background:transparent; color:white;
+  max-width:none; min-height:0; border:0; padding:clamp(22px,4vh,55px) var(--gutter);
+}
+.valley .brand {
+  display:inline; color:inherit; font-size:clamp(28px,2.45vw,48px);
+  font-weight:400; letter-spacing:-.045em; line-height:1.1;
+}
+.valley .brand-light { font-weight:inherit }
+.valley :is(.brand-icon,.brand small,.dispatch-link,.nav-button svg,.count) { display:none }
+.valley .header>a:not(.brand),.valley .nav-button {
+  color:inherit; font-size:clamp(18px,1.45vw,28px); font-weight:400;
+}
+.valley .header nav { padding:0; gap:clamp(20px,2.4vw,50px); background:none; border:0 }
+.valley .nav-button,.valley .nav-button:not(.active):hover {
+  padding:0; background:transparent; border:none; border-radius:0;
+}
+.valley .nav-button:is(.active,:hover),.valley a:hover { text-decoration:underline; text-underline-offset:6px }
+.valley #view-menu { display:none }
+.valley :is(#workspace,.valley-main,.page-view,#staff-main) {
+  width:100%; max-width:none; margin:0; padding:0; min-width:0;
+}
+.valley #workspace { display:block }
+.valley-hero {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  min-height:100vh; min-height:100svh; padding:130px var(--gutter) max(90px,15svh);
+  color:white; text-align:center;
+  background:linear-gradient(180deg,#0d110ea8,#0a110e30 24%,#09120e5c 50%,#0001 77%,#0a0d0890),
+    #24382b url(valley.webp) 58% center/cover no-repeat;
+}
+.valley-intro { max-width:100% }
+.valley .valley-intro h1 {
+  font-size:clamp(60px,6.2vw,138px); line-height:1.02; font-weight:400;
+  letter-spacing:-.045em; margin:0; text-wrap:balance;
+}
+.valley-intro p { font-size:clamp(21px,1.8vw,38px); line-height:1.45; margin:clamp(20px,2.2vw,42px) auto; text-wrap:balance }
+.valley .valley-action,.valley .primary,.valley .secondary {
+  display:inline-flex; justify-content:center; align-items:center; gap:12px;
+  border:none; border-radius:0; padding:14px 24px; min-height:48px;
+  color:#321d10; background:var(--orange); font-weight:600; font-size:17px;
+  line-height:1.45; text-align:center; white-space:normal; text-decoration:none;
+}
+.valley-hero>.valley-action { min-width:clamp(218px,18vw,330px); padding:19px 30px; font-size:18px }
+.valley :is(.primary,.valley-action):hover { background:#ffae76; color:#321d10; text-decoration:none }
+.valley .secondary { background:transparent; color:var(--ink); border:1px solid #8a9689 }
+.valley .secondary:hover { color:var(--ink); background:#e6ebdf; text-decoration:none }
+
+/* A single search form stays in the photograph. Results follow in document flow. */
+#plan-view .valley-hero { padding-block:125px max(105px,22svh) }
+#planner {
+  width:min(100%,1240px); padding:24px 30px 17px; text-align:left;
+  background:var(--paper); color:var(--ink); box-shadow:0 12px 32px #0c1b121f;
+}
+#trip-fields { border:none; min-inline-size:0; margin:0; padding:0 }
+.sr-trip { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.trip-grid {
+  display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 160px 144px auto;
+  align-items:end; column-gap:16px;
+  grid-template-areas:"from swap to date time submit" "options options options options options options" "back back back back back back";
+}
+.trip-grid>div { min-width:0 }
+.trip-grid .origin { grid-area:from }
+.trip-grid .destination { grid-area:to }
+.trip-grid .date { grid-area:date }
+.trip-grid .time { grid-area:time }
+.trip-grid .valley-action { grid-area:submit }
+#swap { grid-area:swap }
+.options-row { grid-area:options }
+#return-fields { grid-area:back }
+#planner label,.valley .badge,.valley .guide-number {
+  font:600 12px/1.45 Arial,sans-serif; text-transform:uppercase; letter-spacing:.12em;
+}
+#planner label { margin:0 }
+#planner :is(select,input[type=date],input[type=time]) {
+  display:block; min-width:0; width:100%; max-width:100%; height:46px; min-height:44px;
+  padding:5px 0; font-size:18px; border:0; border-bottom:1px solid #8a9689; border-radius:0;
+  color:var(--ink); background:transparent; cursor:pointer;
+}
+#planner select { text-overflow:ellipsis }
+#swap {
+  display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
+  background:transparent; border:1px solid var(--line); color:var(--green); margin-bottom:4px;
+}
+#swap:hover { background:#e9ede4 }
+.trip-grid .valley-action { min-height:61px; padding-inline:26px; align-self:end; white-space:nowrap }
+.options-row,#return-fields { display:flex; align-items:center; flex-wrap:wrap; column-gap:24px }
+.options-row { margin-top:12px }
+#planner .options-row label {
+  display:flex; align-items:center; min-height:44px; font:17px/1.4 Georgia,'Times New Roman',serif;
+  text-transform:none; letter-spacing:normal; gap:9px; cursor:pointer;
+}
+.options-row input { width:18px; height:18px; margin:0; accent-color:var(--green); cursor:pointer }
+#planner .date-help { margin:0 0 0 auto; font-size:16px; color:var(--muted) }
+#planner .date-help[data-missing=true] { color:#803810 }
+#return-fields { padding:12px 0 4px; border-top:1px solid var(--line) }
+#planner #return-time { width:143px }
+#return-fields p { font-size:16px; margin:6px 0 }
+
+/* Editorial body, common notices and trip choices. */
+.valley .valley-body {
+  width:min(1120px,100% - 2 * var(--gutter)); margin:0 auto;
+  padding:clamp(42px,6vw,96px) 0; min-width:0; overflow-wrap:anywhere;
+}
+.valley .privacy-page,.valley #plan-content { max-width:900px }
+.valley #notices-view .freshness-banner button { display:none }
+.valley .updates { margin-bottom:30px }
+.valley .freshness-banner {
+  font-size:16px; line-height:1.5; border-width:0 0 0 3px; border-radius:0;
+  padding:14px 18px; gap:14px; margin:0; flex-wrap:wrap;
+}
+.valley .freshness-banner span { min-width:0; flex:1 1 280px }
+.valley .freshness-banner button { font-size:16px; margin:0 0 0 auto; min-height:44px }
+.valley #service-alert-status { font-size:16px; margin:14px 0 }
+.valley :is(h2,h3,.result-time,.dialog-heading h2) { font-weight:400; line-height:1.15; letter-spacing:-.035em }
+.valley h2,.valley .result-time { font-size:clamp(30px,3.4vw,58px); margin:18px 0 }
+.valley h3 { font-size:clamp(24px,2vw,36px) }
+.valley .result-time { font-size:clamp(25px,3vw,42px); flex-wrap:wrap; gap:12px }
+.valley :is(.result-card,.info-card,.notice,.guide-details,.calendar-gap,.empty-state) {
+  padding:32px 0; margin:0; border:none; border-top:1px solid var(--line);
+  box-shadow:none; border-radius:0; background:transparent; min-width:0;
+}
+.valley :is(.result-summary,.result-head,.result-head>span:last-child,.result-card p,.return-results,.travel-note,.info-card p,.notice p,.guide-details>div,.notice a,.info-card a,.empty-state p,.empty-state a,.schedule-link,.calendar-gap p,.student-dates summary,.reservation-details,.last-bus-note,.last-bus-warning,.source-row b,.source-row a,.callout b,.callout p,.callout a) {
+  font-size:17px; line-height:1.6;
+}
+.valley .last-bus-note,.valley .last-bus-warning { border-radius:0 }
+.valley .results-title { display:flex; gap:12px; align-items:center; justify-content:space-between }
+.results-title button { background:none; border:none; font-size:17px; white-space:nowrap; text-decoration:underline; text-underline-offset:4px; min-height:44px }
+.valley .result-card button { margin:6px 12px 6px 0 }
+.valley .result-card .schedule-link { text-decoration:underline; text-underline-offset:4px; min-height:44px }
+.valley .empty-state { min-height:0; padding:44px 0 }
+.valley .empty-state p { max-width:48ch }
+.valley .callout { background:#e9ecdf; border:0; border-radius:0; padding:26px; gap:18px }
+.valley .notice-icon { display:none }
+.valley .notice>div { min-width:0 }
+.valley .notice h2,.valley .info-card h2,.valley .privacy-page h2 { font-size:clamp(30px,3vw,48px) }
+.valley .about-grid { gap:6vw }
+.valley .guide-details { padding:0 }
+.valley .guide-details summary { padding:24px 0; font-weight:400; font-size:clamp(22px,2vw,34px) }
+.valley .guide-details>div { padding:0 0 24px }
+.valley .source-row small { font-size:15px }
+.valley .privacy-page h2 { margin-top:1.3em }
+.valley dialog { background:var(--paper); color:var(--ink); border-radius:0 }
+.valley dialog :is(label,select,.small,th,td,textarea) { font-size:16px; border-radius:0 }
+.valley .footer {
+  max-width:none; padding:48px var(--gutter); background:var(--ink); color:var(--paper);
+  gap:24px; flex-wrap:wrap; border:none;
+}
+.valley .footer :is(a,small,b,p) { color:inherit }
+.valley .footer-brand b { font-size:28px; font-weight:400 }
+.valley .footer-brand p,.valley .footer small { font-size:15px }
+.valley .footer a:not(.brand) { font-size:17px }
+.valley .footer-brand span { display:none }
+
+/* Staff access and vehicle tools retain their existing forms and status messages. */
+.valley-main:has(.staff-form) .valley-hero { padding-block:128px 65px; gap:16px }
+.valley-main:has(.staff-form) .valley-intro h1 { font-size:clamp(44px,5.2vw,84px) }
+.valley-main:has(.staff-form) .valley-intro p { font-size:19px; max-width:66ch; margin:12px auto; text-wrap:pretty }
+.valley :is(.staff-form,#alert-editor) {
+  display:grid; gap:12px; width:100%; color:var(--ink); padding:26px;
+  border:0; border-radius:0; box-shadow:none; text-align:left; background:var(--paper);
+  min-width:0; grid-template-columns:minmax(0,1fr); margin:0;
+}
+.valley .staff-form,.valley #staff-login,.valley-hero .staff-status,.valley #staff-message { max-width:550px }
+.valley #staff-login a { margin-top:4px }
+.valley .staff-status,.valley #staff-message {
+  color:var(--ink); background:#f6ecd7; border-radius:0; font-size:16px;
+  padding:14px 20px; margin:0; overflow-wrap:anywhere;
+}
+.valley .valley-hero:has(form[hidden]) { min-height:0; padding-bottom:50px }
+.valley :is(.staff-form,#alert-editor) :is(input,textarea,select,fieldset,label,p,.small) {
+  font-size:16px; min-width:0; max-width:100%; margin:0; border-radius:0;
+}
+.valley :is(.staff-form,#alert-editor) :is(input:not([type=checkbox]),textarea,select) {
+  width:100%; min-height:46px; border:1px solid #8a9689; padding:10px; color:var(--ink); background:white;
+}
+.valley .staff-form .primary { min-height:50px }
+.valley #staff-panel .planner-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+.valley #alert-editor { background:white }
+.valley :is(.staff-actions,.detail-tools) { flex-wrap:wrap }
+.valley :is(#staff-panel,#dispatch) :is(section,div,form) { min-width:0 }
+.valley .staff-table { font-size:16px }
+.valley .staff-status { white-space:normal }
+
+/* On smaller screens keep the planner in reading order with full-size controls. */
+@media(max-width:1100px) {
+  .trip-grid {
+    grid-template-columns:minmax(0,1fr) 44px minmax(0,.48fr) minmax(0,.64fr); gap:12px 16px;
+    grid-template-areas:"from swap to to" "date time time submit" "options options options options" "back back back back";
+  }
+  .options-row { margin-top:0 }
+  .trip-grid .valley-action { padding-inline:16px }
+  #planner .date-help { margin:0 }
+  #plan-view .valley-hero { padding-bottom:100px }
+}
+@media(max-width:800px) {
+  .valley #staff-panel .planner-layout,.valley .about-grid { grid-template-columns:minmax(0,1fr) }
+  .valley .about-grid { gap:0 }
+  .valley .source-row { flex-wrap:wrap; gap:12px }
+  .valley .source-row>div { flex-basis:260px; min-width:0 }
+  .valley .callout { flex-wrap:wrap }
+  .valley .callout>div { flex-basis:75% }
+  .valley .footer { align-items:start; text-align:left }
+  .valley .footer>div:last-child { text-align:left }
+  .valley .footer a { margin:6px 16px 6px 0 }
+}
+@media(max-width:760px) {
+  .valley .header { padding:17px var(--gutter); gap:12px; flex-wrap:nowrap; min-height:75px }
+  .valley .header>a:not(.brand) { text-align:right; font-size:16px }
+  .valley #view-menu { display:block; font-size:18px; padding:8px 0; background:none; border:0 }
+  .valley #view-menu[aria-expanded=false]+nav { display:none }
+  .valley #view-tabs {
+    position:absolute; left:var(--gutter); top:100%; width:calc(100% - 2 * var(--gutter));
+    background:var(--paper); color:var(--ink); display:grid; gap:0; border-radius:0;
+    padding:12px 24px; box-shadow:0 12px 28px #0003;
+  }
+  .valley #view-tabs .nav-button { justify-content:start; border-bottom:1px solid var(--line); padding:12px 0 }
+  .valley #view-tabs .nav-button:last-child { border:0 }
+  .valley-hero { background-position:83% center; padding-block:85px max(110px,20svh) }
+  .valley .valley-intro h1 { font-size:clamp(43px,12vw,72px) }
+  .valley-intro p { font-size:20px; max-width:25em; margin:20px auto 24px }
+  .valley-hero>.valley-action { font-size:17px; min-width:190px; padding:15px 25px }
+  #plan-view .valley-hero { padding:90px 16px 60px }
+  #plan-view .valley-intro p { font-size:18px; margin:14px 0 25px }
+  #planner { padding:18px 20px 22px; max-width:530px }
+  .trip-grid {
+    grid-template-columns:calc(50% - 5px) minmax(0,1fr) 44px; gap:12px 10px;
+    grid-template-areas:"from from swap" "to to swap" "date time time" "options options options" "back back back" "submit submit submit";
+  }
+  #swap { align-self:center; margin:0; transform:rotate(90deg) }
+  #planner :is(select,input[type=date],input[type=time]) { font-size:16px }
+  .trip-grid .valley-action { width:100%; min-height:52px }
+  .options-row { display:grid; gap:0 }
+  #planner .options-row label { font-size:16px }
+  #planner .date-help { font-size:15px; margin:4px 0 }
+  #return-fields { gap:8px 12px; margin-top:10px }
+  .valley .results-title { flex-wrap:wrap; gap:0 }
+  .valley .freshness-banner { gap:6px }
+  .valley .freshness-banner span { flex:1 1 75% }
+  .valley .freshness-banner button { margin-left:22px }
+  .valley .result-card button { display:flex; width:100%; margin:10px 0 }
+  .valley .valley-body { font-size:18px }
+  .valley :is(.staff-form,#alert-editor) { padding:18px }
+  .valley-main:has(.staff-form) .valley-hero { padding-block:100px 45px }
+  .valley-main:has(.staff-form) .valley-intro p { font-size:17px }
+  .valley #alert-editor :is(.form-pair,.route-checks) { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:374px) {
+  .trip-grid { grid-template-areas:"from from swap" "to to swap" "date date date" "time time time" "options options options" "back back back" "submit submit submit" }
+  #planner label { font-size:11px }
+  .valley .result-time { gap:8px; font-size:23px }
+}

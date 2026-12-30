@@ -7,17 +7,19 @@
     <title>Dispatch · CobyTransit</title>
     <link rel="stylesheet" href="/assets/style.css" />
     <script type="module" src="/assets/operations.js"></script>
-  </head>
-  <body>
-    <main class="staff-page">
-      <a href="/">← Passenger map</a>
-      <h1>Transit operations</h1>
+  <link rel="stylesheet" href="/assets/valley.css">
+</head>
+  <body class="valley">
+    <header class="header"><a class="brand" href="/">CobyTransit</a><a href="/tracker.html#explore">Passenger map →</a></header>
+    <main class="valley-main">
+      <div class="valley-hero">
+        <div class="valley-intro"><h1>Transit operations</h1>
       <p>
         Monitor GPS reports and assign an authorized vehicle to a route.
         Replacing a vehicle updates the passenger map on its next refresh. This
         project is independent of SCPT.
-      </p>
-      <form id="unlock" class="staff-form">
+      </p></div>
+        <form id="unlock" class="staff-form">
         <label for="dispatch-token">Dispatcher token</label
         ><input
           id="dispatch-token"
@@ -34,7 +36,8 @@
       <p id="staff-status" class="staff-status" role="status">
         Dispatch must be configured by the deployment owner.
       </p>
-      <section id="dispatch" hidden>
+      </div>
+      <section id="dispatch" class="valley-body" hidden>
         <div class="staff-actions">
           <button id="refresh" class="secondary">Refresh fleet</button
           ><button id="lock" class="secondary">Lock dispatch</button
@@ -68,5 +71,6 @@
         </form>
       </section>
     </main>
-  </body>
+  <footer class="footer"><a class="brand" href="/">CobyTransit</a><a href="/tracker.html#plan">Plan a trip →</a></footer>
+</body>
 </html>

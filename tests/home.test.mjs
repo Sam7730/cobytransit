@@ -54,3 +54,17 @@ test('old bookmarks retain route, run, stop, date and view on the same origin', 
     }
   }
 });
+
+test('all non-map screens ship the Ride the Valley theme with working section targets', () => {
+  for (const name of ['tracker','privacy','driver','operations','staff']) {
+    const source = assets['/'+name+'.html'].body;
+    assert.match(source,/href="\/assets\/valley.css"/);
+    assert.match(source,/class="valley-hero"/);
+    const ids = [...source.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+    assert.equal(ids.length,new Set(ids).size,name);
+    for(const [,target] of source.matchAll(/data-jump="([^"]+)"/g))
+      assert.ok(ids.includes(target),target);
+  }
+  assert.equal((tracker.match(/class="valley-hero"/g)||[]).length,3);
+  assert.doesNotMatch(assets['/assets/valley.css'].body,/\.leaflet-|#map-container/);
+});

@@ -7,11 +7,13 @@
     <title>GPS device test · CobyTransit</title>
     <link rel="stylesheet" href="/assets/style.css" />
     <script type="module" src="/assets/driver.js"></script>
-  </head>
-  <body>
-    <main class="staff-page">
-      <a href="/operations.html">← Dispatch</a>
-      <h1>GPS device test</h1>
+  <link rel="stylesheet" href="/assets/valley.css">
+</head>
+  <body class="valley">
+    <header class="header"><a class="brand" href="/">CobyTransit</a><a href="/operations.html">Dispatch →</a></header>
+    <main class="valley-main">
+      <div class="valley-hero">
+        <div class="valley-intro"><h1>GPS device test</h1>
       <p>
         Use only an authorized test device while parked. Starting shares this
         device’s location with the server; an assigned vehicle’s position is
@@ -22,8 +24,8 @@
         This browser test needs HTTPS and location permission. Keep this page
         open in the foreground. A production bus should use dedicated GPS
         hardware or an approved agency adapter.
-      </p>
-      <form id="device" class="staff-form">
+      </p></div>
+        <form id="device" class="staff-form">
         <label for="device-id">Vehicle ID</label
         ><input
           id="device-id"
@@ -47,10 +49,12 @@
       <p id="device-status" class="staff-status" role="status">
         Location sharing is off.
       </p>
-      <p>
+      </div>
+      <p class="valley-body">
         Stopping ends new uploads. The passenger map hides the last report after 90 seconds. Dispatch retains a stale report for up to 15 minutes. Dispatch can remove the route
         assignment immediately.
       </p>
     </main>
-  </body>
+  <footer class="footer"><a class="brand" href="/">CobyTransit</a><a href="/tracker.html#plan">Plan a trip →</a></footer>
+</body>
 </html>

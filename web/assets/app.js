@@ -107,7 +107,7 @@ function showStop(id,move=true){
  if(!Object.hasOwn(data.stops,id))return;stopId=id;const stop=data.stops[id],card=$('detail');if(move){revealMap();resetSheet();}card.replaceChildren();
  const head=el('div','detail-head'),copy=el('div'),actions=el('div','detail-actions'),save=button(saved.has(id)?'★ Saved':'☆ Save stop','secondary',()=>toggleSaved(id));save.setAttribute('aria-pressed',String(saved.has(id)));
  copy.append(el('h2','',stop.name),el('p','',`Bus stop · ${stopRoutes(id).length?'Routes '+stopRoutes(id).join(', '):'No imported scheduled service'}`));actions.append(save);
- if(stopRoutes(id).length)actions.append(button('Plan from here','primary',()=>{$('from').value=id;switchView('plan');}));
+ if(stopRoutes(id).length)actions.append(button('Plan from here','primary',()=>{$('from').value=id;$('planner').dispatchEvent(new Event('input'));switchView('plan');}));
  head.append(icon('pin'),copy,actions);card.append(head);
  const board=el('div','departure-board');board.id='departure-board';card.append(board);renderDepartures(id);renderNeighbours(card,id);
  const service=stopService(data,id);if(!service.standard)card.append(el('p','reservation-details',`${service.status}. Confirm this stop with dispatch before planning a pickup.`));
@@ -116,8 +116,55 @@ function showStop(id,move=true){
  card.append(el('p','detail-note',`${accessible}; confirm your needs with SCPT. Departures use the published calendar, exclude request stops and are not live predictions.`));
  const tools=el('div','detail-tools');tools.append(button('Share this stop →','schedule-link',shareSelection),button('Back to route details','schedule-link',()=>{stopId=null;map.activeStop=null;map.draw();renderRoute();updateLocation();}));card.append(tools);if(move){map.stop(id);focusDetail();}updateLocation();
 }
-function switchView(view){if(!['explore','plan','notices','about'].includes(view))view='explore';currentView=view;$('explorer').hidden=view!=='explore';$('explore-heading').hidden=view!=='explore';$('county-guide').hidden=view!=='explore';$('saved-home').hidden=view!=='explore'||saved.size===0;for(const v of ['plan','notices','about'])$(v+'-view').hidden=v!==view;document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));document.querySelectorAll('nav [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view?'page':'false'));if(location.hash!==`#${view}`)history.replaceState(null,'',`#${view}`);if(view==='explore'){if(!stopId)renderRoute();map?.draw();}else $(view+'-view').focus({preventScroll:true});}
-function renderNotices(){$('notices-list').replaceChildren();$('notices-list').append(el('p','alert-status',alertState));const date=localNow().date;const operational=(data.alerts||[]).filter(a=>a.endDate>=date);for(const a of operational){const card=el('article','notice'),copy=el('div');copy.append(el('div','',`${a.type.toUpperCase()} · Routes ${a.routes.join(', ')} · ${a.startDate} – ${a.endDate} ET`),el('h2','',a.title),el('p','',a.body));card.append(copy);$('notices-list').append(card);}const displayed=data.meta.notices||notices;document.querySelector('.count').textContent=String(displayed.length+operational.length);for(const n of displayed){const card=el('article','notice'),circle=el('div','notice-icon'),text=el('div');circle.append(icon('info'));text.append(el('span','badge',n.tag),el('h2','',n.title),el('p','',n.body),link('Read agency source →',n.url));card.append(circle,text);$('notices-list').append(card);}}
+const pages = {explore:'Schoharie County bus map', plan:'Plan a trip', notices:'Service alerts', about:'Rider guide'};
+const menu = $('view-menu');
+function setMenu(open) {
+ menu.setAttribute('aria-expanded',String(open));
+ menu.textContent=open?'Close':'Menu';
+}
+menu.addEventListener('click',()=>setMenu(menu.getAttribute('aria-expanded')!=='true'));
+document.addEventListener('click',e=>{if(e.target!==menu && menu.getAttribute('aria-expanded')==='true')setMenu(false);});
+const header=menu.closest('header');
+header.addEventListener('focusout',e=>{if(!header.contains(e.relatedTarget))setMenu(false);});
+header.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true'){setMenu(false);menu.focus();}
+});
+function jumpTo(id){
+ const target=$(id);
+ (id==='planner'?$('from'):target).focus({preventScroll:true});
+ target.scrollIntoView({block:id==='planner'?'center':'start'});
+}
+document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>jumpTo(b.dataset.jump));
+
+function showPage(view){
+ currentView=view;
+ const onMap=view==='explore';
+ document.body.classList.toggle('valley',!onMap);
+ document.title=onMap?'CobyTransit — Schoharie County bus map':pages[view]+' · CobyTransit';
+ menu.hidden=onMap;
+ setMenu(false);
+ for(const id of ['explorer','explore-heading','county-guide'])$(id).hidden=!onMap;
+ $('saved-home').hidden=!onMap||saved.size===0;
+ for(const v of ['plan','notices','about'])$(v+'-view').hidden=v!==view;
+ // Keep one live status region. Show it above results and before the guide.
+ const updates=[$('freshness-banner'),$('service-alert-status')];
+ if(onMap)$('saved-home').before(...updates);
+ else $(view+'-view').querySelector('.updates').append(...updates);
+ document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
+ document.querySelectorAll('nav [data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view?'page':'false'));
+}
+function switchView(view){
+ if(!Object.hasOwn(pages,view))view='explore';
+ const changed=currentView!==view;
+ showPage(view);
+ if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);
+ if(view==='explore'){
+  if(map&&!stopId)renderRoute();
+  map?.draw();
+ }else $(view+'-view').focus({preventScroll:true});
+ if(changed)window.scrollTo(0,0);
+}
+function renderNotices(){$('notices-list').replaceChildren();const date=localNow().date;const operational=(data.alerts||[]).filter(a=>a.endDate>=date);for(const a of operational){const card=el('article','notice'),copy=el('div');copy.append(el('div','',`${a.type.toUpperCase()} · Routes ${a.routes.join(', ')} · ${a.startDate} – ${a.endDate} ET`),el('h2','',a.title),el('p','',a.body));card.append(copy);$('notices-list').append(card);}const displayed=data.meta.notices||notices;document.querySelector('.count').textContent=String(displayed.length+operational.length);for(const n of displayed){const card=el('article','notice'),circle=el('div','notice-icon'),text=el('div');circle.append(icon('info'));text.append(el('span','badge',n.tag),el('h2','',n.title),el('p','',n.body),link('Read agency source →',n.url));card.append(circle,text);$('notices-list').append(card);}}
 function renderSources(){if(data.meta.checkedAt){const review=el('div','latest-review');review.append(el('h3','','Latest source check'),el('p','',new Date(data.meta.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET'));for(const note of data.meta.reviewNotes||[])review.append(el('p','',note));$('source-list').append(review);}for(const [name,desc,url]of sources){const row=el('div','source-row'),text=el('div');text.append(el('b','',name),el('small','',desc));row.append(text,link('View source →',url));$('source-list').append(row);}$('data-summary').textContent=`The 511NY agency feed supplies ${Object.keys(data.stops).length} stop records, ${data.trips.length} scheduled trips, and ${Object.keys(data.shapes).length} route shapes across 5 county routes. All 23 runs were compared with individual RideSCPT pages on November 16, 2026. Clear timetable differences were corrected; remaining conflicts are listed in the route audit. Map lines retain the agency GTFS geometry and are not verified turn-by-turn directions. Demand-response services do not have fixed routes to draw.`;}
 function readableDate(date) {
  return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).format(new Date(date+'T12:00:00Z'));
@@ -162,13 +209,14 @@ function fillPlanner(){const stops=Object.values(data.stops).filter(s=>data.trip
  updateDateHelp();
  $('planner').addEventListener('input',()=>{
   updateDateHelp();
-  if(plannerUsed){plannerUsed=false;$('plan-results').replaceChildren(el('p','result-summary','Search again to see trips for your changes.'));}
+  if(plannerUsed){plannerUsed=false;$('journeys').hidden=true;$('plan-results').replaceChildren();}
  });
  $('include-return').onchange=()=>$('return-fields').hidden=!$('include-return').checked;
  $('swap').onclick=()=>{const v=$('from').value;$('from').value=$('to').value;$('to').value=v;$('planner').dispatchEvent(new Event('input'));};
  $('planner').addEventListener('submit',e=>{e.preventDefault();updateDateHelp();plannerUsed=true;
- if(e.submitter && matchMedia('(max-width:800px)').matches)requestAnimationFrame(()=>$('plan-results').scrollIntoView({block:'start'}));
- const from=$('from').value,to=$('to').value,date=$('travel-date').value,time=$('travel-time').value,body=$('plan-results');body.replaceChildren();body.append(el('p','alert-status',alertState));
+ $('journeys').hidden=false;
+ if(e.submitter)requestAnimationFrame(()=>{if(currentView==='plan'&&plannerUsed)jumpTo('plan-content');});
+ const from=$('from').value,to=$('to').value,date=$('travel-date').value,time=$('travel-time').value,body=$('plan-results');body.replaceChildren();
  if(!validDate(date)||!Number.isFinite(minutes(time))){body.append(el('p','result-summary','Choose a valid travel date and time.'));return;}
  if(from===to){body.append(el('p','result-summary','Choose two different stops.'));return;}
  if(!hasCalendar(data,date)){showCalendarGap(body,date,from,to);return;}
@@ -184,11 +232,14 @@ function openSchedule(routeId,tripId){const r=routes.find(r=>r.id===routeId),ts=
 function renderRun(){const t=data.trips.find(t=>t.id===$('run-select').value);$('map-schedule-run').onclick=()=>{$('schedule-dialog').close();openTrip(t.id,runDate);};$('schedule-body').replaceChildren();for(const c of t.calls){const row=el('tr');let type='Standard stop',time=formatTime(c.departure);if(c.unconfirmed){type=c.reviewNote;time='Confirm with dispatch';}else if(requestStop(data,c)){type=c.pickup===1?'Drop-off only — coordinate with driver':c.dropoff===1?'Pickup only — reserve ahead':'Request / on call — coordinate first';if(!c.publishedTimed)time='By arrangement';}else if(c.pickup===1)type='Drop-off only';else if(c.dropoff===1)type='Pickup only';if(c.reviewNote&&!c.unconfirmed)type+=' · '+c.reviewNote;row.append(el('td','',data.stops[c.stop].name),el('td','',time),el('td','',type));$('schedule-body').append(row);}}
 async function main(){try{let response=await fetch('./api/snapshot',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)}).catch(()=>null);if(!response?.ok)response=await fetch('./assets/transit.json',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error('Schedule fetch failed');offlineSnapshot=response.headers.get('X-CobyTransit-Offline')==='1';data=await response.json();validateSnapshot(data);
  try{const a=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(a))saved=new Set(a.filter(v=>typeof v==='string'&&Object.hasOwn(data.stops,v)).slice(0,65));}catch{}
- const initialParams=new URLSearchParams(location.search);
+ const initialParams=new URLSearchParams(location.search), requestedView=location.hash.slice(1)||'explore';
+ // Give Leaflet its actual container size during initial measurement, even
+ // when opening the planner directly. Restore the requested view below.
+ if(currentView!=='explore')showPage('explore');
  map=new TransitMap(data,routes,id=>showStop(id),()=>{selected=null;stopId=null;activeTrip=null;journey=null;renderList();renderRoute();updateLocation();},{onLocate:showNearby,onLocateError:toast});
  $('sheet-toggle').onclick=()=>setSheet(!$('detail-sheet').classList.contains('expanded'));map.county();renderList();renderRoute();fillPlanner();renderNotices();renderSources();renderSavedHome();updateFreshness();setupOffline();refreshAlerts();setInterval(()=>{if(!document.hidden)refreshAlerts();},60000);window.addEventListener('online',refreshAlerts);window.addEventListener('offline',refreshAlerts);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAlerts();});
  const setMobileView=list=>{$('explorer').classList.toggle('list-mode',list);$('show-list').setAttribute('aria-pressed',String(list));$('show-map').setAttribute('aria-pressed',String(!list));if(list)document.querySelector('.sidebar').scrollIntoView({block:'start'});else map.draw();};$('show-list').onclick=()=>setMobileView(true);$('show-map').onclick=()=>setMobileView(false);
- document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchView(b.dataset.view));document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;renderList();});document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(c=>{c.classList.toggle('active',c===b);c.setAttribute('aria-pressed',String(c===b));});renderList();});
+ document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;renderList();});document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(c=>{c.classList.toggle('active',c===b);c.setAttribute('aria-pressed',String(c===b));});renderList();});
  const syncSearch=()=>{query=$('search').value.trim().toLowerCase().slice(0,100);renderList();};for(const event of ['input','change','search','keyup'])$('search').addEventListener(event,syncSearch);$('run-search').onclick=syncSearch;$('close-schedule').onclick=()=>$('schedule-dialog').close();
  $('browse-county').onclick=()=>{$('county-guide').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
  $('show-demand').onclick=()=>selectRoute('5');
@@ -201,8 +252,11 @@ async function main(){try{let response=await fetch('./api/snapshot',{credentials
  document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!$('schedule-dialog').open&&!$('share-dialog').open&&!$('report-dialog').open){e.preventDefault();switchView('explore');if(getComputedStyle(document.querySelector('.sidebar')).display==='none')$('show-list').click();$('search').focus();}});
  window.addEventListener('hashchange',()=>switchView(location.hash.slice(1)));const params=initialParams;if(routes.some(r=>r.id===params.get('route')))selectRoute(params.get('route'));if(data.trips.some(t=>t.id===params.get('run')&&t.route===selected))openTrip(params.get('run'),validDate(params.get('date'))?params.get('date'):localNow().date);if(Object.hasOwn(data.stops,params.get('stop')))showStop(params.get('stop'));
  const routeFilter=parseRouteFilter(params.get('routes')||'',routes.map(r=>r.id));if(routeFilter.length&&!params.get('run')&&!params.get('stop'))map.showRoutes(routeFilter);
- switchView(location.hash.slice(1)||'explore');
- }catch(error){$('service-list').replaceChildren(el('p','empty-list','The local schedule could not load. Refresh this page or check official transit information at ridescpt.com.'));$('detail').append(el('p','muted','Schedule data is unavailable. Please confirm your trip with dispatch: 518-234-0952.'));console.error('CobyTransit could not initialize.');}}
+ switchView(requestedView);
+ $('trip-fields').disabled=false;
+ }catch(error){
+  if(currentView!=='explore')showPage('explore');
+  $('service-list').replaceChildren(el('p','empty-list','The local schedule could not load. Refresh this page or check official transit information at ridescpt.com.'));$('detail').append(el('p','muted','Schedule data is unavailable. Please confirm your trip with dispatch: 518-234-0952.'));console.error('CobyTransit could not initialize.');}}
 function formatInputTime(n){return `${String(Math.min(23,Math.floor(n/60))).padStart(2,'0')}:${String(Math.min(59,n%60)).padStart(2,'0')}`;}
 function updateFreshness(){if(!data)return;const state=freshness(data.meta,new Date(),offlineSnapshot||!navigator.onLine);$('freshness-banner').dataset.level=state.level;$('freshness-text').textContent=state.text;$('about-freshness').textContent=`Snapshot downloaded ${data.meta.retrieved}; coverage through ${data.meta.validUntil}. Last source check: ${data.meta.checkedAt?new Date(data.meta.checkedAt).toLocaleString('en-US',{timeZone:'America/New_York'})+' ET':'not recorded'}.`;}
 async function offlineMessage(type){if(!('serviceWorker'in navigator)||!window.isSecureContext)throw Error('Offline saving requires HTTPS and a supported browser.');const registration=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});await navigator.serviceWorker.ready;const worker=registration.active||navigator.serviceWorker.controller;if(!worker)throw Error('Offline setup is still starting. Try again shortly.');return await new Promise((resolve,reject)=>{const channel=new MessageChannel(),timer=setTimeout(()=>reject(Error('Offline download timed out. Stay online and try again.')),90000);channel.port1.onmessage=e=>{clearTimeout(timer);e.data.ok?resolve(e.data):reject(Error(e.data.message||'Offline operation failed.'));};worker.postMessage({type},[channel.port2]);});}
@@ -238,7 +292,7 @@ function renderTripPicker(card,trips){
  const trip=trips.find(t=>t.id===activeTrip);
  if(trip){
   box.append(el('p','run-status',tripStatus(trip)));
-  if(journey){const steps=el('div','journey-summary');steps.append(el('h3','','Your trip at a glance'),el('p','',`BOARD: ${data.stops[journey.from.stop].name} · ${formatTime(journey.from.departure)}`),el('p','',`GET OFF: ${data.stops[journey.to.stop].name} · ${formatTime(journey.to.arrival)}`),el('p','',`${journey.duration} minutes · ${routes.find(r=>r.id===trip.route).fare} one-way · scheduled times`),button('Back to trip options','secondary',()=>switchView('plan')));box.append(steps);}
+  if(journey){const steps=el('div','journey-summary');steps.append(el('h3','','Your trip at a glance'),el('p','',`BOARD: ${data.stops[journey.from.stop].name} · ${formatTime(journey.from.departure)}`),el('p','',`GET OFF: ${data.stops[journey.to.stop].name} · ${formatTime(journey.to.arrival)}`),el('p','',`${journey.duration} minutes · ${routes.find(r=>r.id===trip.route).fare} one-way · scheduled times`),button('Back to trip options','secondary',()=>{switchView('plan');if(plannerUsed)jumpTo('plan-content');}));box.append(steps);}
   box.append(el('p','small muted','Numbers show visits in this run’s timetable order, including repeated stops. The map line is the agency reference, not verified driving directions.'));
   if(trip.reviewNote)box.append(el('p','reservation-details',trip.reviewNote));
   const list=el('ol','run-itinerary');trip.calls.forEach((c,index)=>{const row=el('li'),b=button(data.stops[c.stop].name,'schedule-link',()=>showStop(c.stop)),time=c.unconfirmed?'Confirm time':requestStop(data,c)&&!c.publishedTimed?'By arrangement':formatTime(c.departure);row.dataset.stop=c.stop;row.append(el('span','visit-number',String(index+1)),b,el('strong','',time),el('small','',callDescription(c)));if(journey&&(c.seq===journey.from.seq||c.seq===journey.to.seq)){row.classList.add('journey-stop');row.prepend(el('b','',c.seq===journey.from.seq?'Board here':'Get off here'));}if(data.stops[c.stop].locationNote)row.append(el('small','',data.stops[c.stop].locationNote));list.append(row);});box.append(list);
@@ -250,6 +304,9 @@ function tripStatus(trip){
  if(!hasCalendar(data,runDate,trip.service))return 'Service is unverified for '+readableDate(runDate)+'. Times below are for reference only.';
  return tripRuns(data,trip,runDate)?`Scheduled on ${runDate}. Confirm notices and actual operation before travel.`:`Not scheduled or cancelled on ${runDate}. Stop order below is a timetable reference.`;}
 function renderRouteAlerts(){const box=$('route-operational-alerts');if(!box)return;box.replaceChildren();for(const a of alertsFor(data.alerts,selected,runDate))box.append(el('p','reservation-details',`${a.type.toUpperCase()}: ${a.title}. ${a.body}`));const trip=data.trips.find(t=>t.id===activeTrip),status=$('detail').querySelector('.run-status');if(trip&&status)status.textContent=tripStatus(trip);}
-async function refreshAlerts(){if(alertsLoading)return;alertsLoading=true;const before=JSON.stringify(data.alerts||[]);try{const r=await fetch('/api/alerts',{cache:'no-store',signal:AbortSignal.timeout(8000)});const value=await r.json();if(!r.ok||value.configured!==true)throw Error();data.alerts=validateAlerts(value.alerts);alertState=`Site notices checked ${new Date().toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})} ET. Also check RideSCPT for agency changes.`;}catch{alertState=data.alerts?.length?'Service notices could not refresh. Previously received cancellations remain excluded; confirm with dispatch.':'Current service changes could not be checked. Confirm with RideSCPT or dispatch before travel.';}finally{alertsLoading=false;$('service-alert-status').textContent=alertState;renderNotices();renderSavedHome();if(stopId)renderDepartures(stopId);else renderRouteAlerts();if(plannerUsed){if(before!==JSON.stringify(data.alerts||[]))$('planner').requestSubmit();else{const status=$('plan-results').querySelector('.alert-status');if(status)status.textContent=alertState;}}}}
+async function refreshAlerts(){if(alertsLoading)return;alertsLoading=true;const before=JSON.stringify(data.alerts||[]);try{const r=await fetch('/api/alerts',{cache:'no-store',signal:AbortSignal.timeout(8000)});const value=await r.json();if(!r.ok||value.configured!==true)throw Error();data.alerts=validateAlerts(value.alerts);alertState=`Site notices checked ${new Date().toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'})} ET. Also check RideSCPT for agency changes.`;}catch{alertState=data.alerts?.length?'Service notices could not refresh. Previously received cancellations remain excluded; confirm with dispatch.':'Current service changes could not be checked. Confirm with RideSCPT or dispatch before travel.';}finally{alertsLoading=false;$('service-alert-status').textContent=alertState;renderNotices();renderSavedHome();if(stopId)renderDepartures(stopId);else renderRouteAlerts();if(plannerUsed&&before!==JSON.stringify(data.alerts||[]))$('planner').requestSubmit();}}
 function reportProblem(){const trip=data.trips.find(t=>t.id===activeTrip),context=[selected?`Route: ${selected}`:'',stopId?`Stop: ${data.stops[stopId].name}`:'',trip?`Run: ${trip.runLabel} (${trip.id}), date ${runDate}`:'',`Snapshot: ${data.meta.sha256}`,`Coverage ends: ${data.meta.validUntil}`].filter(Boolean).join('\n');$('report-context').textContent=context;$('report-text').value='';$('report-link').hidden=true;$('report-dialog').showModal();$('report-text').focus();$('close-report').onclick=()=>$('report-dialog').close();$('prepare-report').onclick=()=>{const description=$('report-text').value.trim();if(!description){$('report-text').focus();return;}const url=new URL('https://github.com/Sam7730/cobytransit/issues/new');url.searchParams.set('title',`Rider report${selected?' · Route '+selected:''}`);url.searchParams.set('body',`${description}\n\n### Website context\n${context}\n\nPlease verify against the agency source before changing route data.`);$('report-link').href=url.href;$('report-link').hidden=false;};$('report-text').oninput=()=>$('report-link').hidden=true;}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
+const initialView=location.hash.slice(1);
+if(Object.hasOwn(pages,initialView)&&initialView!=='explore')showPage(initialView);
 main();
